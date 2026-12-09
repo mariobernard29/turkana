@@ -12,6 +12,8 @@
 -- verifica PIN —eso pasa en la Edge Function, con scrypt— sino lo que la base
 -- hace DESPUÉS de que el PIN ya se dio por bueno.
 --
+-- Las 9 comprobaciones pasaron contra producción el 2026-12-09.
+--
 -- Qué comprueba:
 --   1. El primer toque abre la entrada y devuelve kind 'in'.
 --   2. Un segundo toque inmediato NO cierra nada: contesta "ya registraste tu
@@ -25,10 +27,12 @@
 --      tarde o temprano: eso sólo sale en los reportes del super admin.
 --   6. El renglón sí guarda la foto del horario, aunque no se devuelva.
 --   7. Una persona inactiva no puede marcar.
+--   8. Una que no existe tampoco, y con el mismo mensaje genérico.
 
 do $$
 declare
   v_emp   uuid;
+  v_emp2  uuid;
   v_rec   uuid;
   v_res   jsonb;
   v_rep   text := '';
@@ -93,11 +97,33 @@ begin
   end if;
   v_rep := v_rep || format(E'\n  3 · salida con %s minutos trabajados — OK', v_min);
 
+  -- ── 3b. Tras la salida, un toque inmediato tampoco reabre ───────────────
+  begin
+    v_res := attendance_punch(v_emp);
+    raise exception 'PRUEBA FALLÓ (3b): reabrió la entrada enseguida de la salida · %', v_res;
+  exception when sqlstate 'TK003' then
+    if sqlerrm not like '%ya registraste tu salida%' then
+      raise exception 'PRUEBA FALLÓ (3b): mensaje inesperado · %', sqlerrm;
+    end if;
+  end;
+  v_rep := v_rep || E'
+  3b · toque inmediato tras la salida: rechazado — OK';
+
   -- ── 4. Entrada olvidada de hace más de 16 horas ─────────────────────────
+  -- Va con OTRA persona a propósito. Con la misma, la entrada olvidada quedaría
+  -- más vieja que la salida que se acaba de marcar, y el último marcaje sería esa
+  -- salida: salta el anti doble toque y la prueba falla por un estado que en la
+  -- vida real no puede existir. El índice de una sola entrada abierta lo impide,
+  -- así que una entrada olvidada SIEMPRE es el último marcaje de esa persona.
+  insert into attendance_employees (full_name, code, pin_hash, active)
+  values ('Otra Prueba', '999998', 'scrypt$00$00', true)
+  returning id into v_emp2;
+
   insert into attendance_records (employee_id, clock_in)
-  values (v_emp, now() - interval '20 hours')
+  values (v_emp2, now() - interval '20 hours')
   returning id into v_rec;
 
+  v_res := attendance_punch(v_emp2);
   v_res := attendance_punch(v_emp);
   if v_res->>'kind' <> 'in' then
     raise exception 'PRUEBA FALLÓ (4): con una entrada olvidada dio % y debía abrir una nueva', v_res;
@@ -106,7 +132,7 @@ begin
     raise exception 'PRUEBA FALLÓ (4): la entrada olvidada no quedó marcada "sin salida"';
   end if;
   if (select count(*) from attendance_records
-       where employee_id = v_emp and clock_out is null and not auto_closed) <> 1 then
+       where employee_id = v_emp2 and clock_out is null and not auto_closed) <> 1 then
     raise exception 'PRUEBA FALLÓ (4): quedó más de una entrada abierta';
   end if;
   v_rep := v_rep || E'\n  4 · entrada olvidada: marcada sin salida y abierta una nueva, de una sola vez — OK';

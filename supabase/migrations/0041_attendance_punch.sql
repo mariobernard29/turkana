@@ -90,7 +90,9 @@ begin
     from attendance_employees
    where id = p_employee and active
      for update;
-  if v_nombre is null then
+  -- `found`, no `v_nombre is null`: lo que decide es si hubo renglón, no si el
+  -- nombre viene vacío.
+  if not found then
     raise exception 'Código o PIN incorrecto' using errcode = 'TK003';
   end if;
   v_primero := split_part(v_nombre, ' ', 1);
