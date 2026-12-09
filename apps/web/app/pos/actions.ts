@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { requireStaff } from "@/lib/auth";
 import { REGISTER_COOKIE, REGISTER_COOKIE_MAX_AGE } from "@/lib/pos-register";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { checkLowStockAfterSale, notifyCashCut } from "@/lib/admin-alerts";
 import type { PaymentMethod } from "@/lib/payments";
 import { CARD_METHODS } from "@/lib/payments";
@@ -366,11 +367,184 @@ async function applySale(
   };
 }
 
+// ── La venta por la base: pos_apply_sale (migración 0037) ───────────────────
+//
+// `applySale` de arriba son 12 idas y vueltas sin transacción, con compensación
+// a mano, y tiene cuatro agujeros que ya pasan hoy (ver el encabezado de la
+// 0037): stock que no se devuelve si truena la tercera línea, renglones que no
+// se revisan, ventas fuera del corte, y ventas sin conexión duplicadas. La
+// función de la base hace lo mismo en una sola transacción: o queda todo o no
+// queda nada.
+//
+// EL INTERRUPTOR
+// Cuál de los dos caminos cobra lo decide `app_settings.pos_venta_en_base`:
+// 'on' para la base, cualquier otra cosa (o que no exista) para el camino de
+// siempre. Vive en la base y no en una variable de entorno a propósito: así se
+// enciende, y sobre todo se APAGA, sin desplegar nada. Si algo se ve raro en el
+// corte, se apaga con un UPDATE y la siguiente venta ya va por el camino viejo.
+// Los dos escriben exactamente las mismas filas.
+//
+// CON LA SESIÓN DE LA CAJERA, NO CON LA LLAVE DE SERVICIO
+// La función se identifica con `auth.uid()` y empieza con `if not is_staff()`,
+// que mira el claim `user_role` del JWT. La llave de servicio no trae usuario:
+// con ella, TODA venta saldría "Sin permisos de personal". Así que ésta es la
+// primera llamada del POS que viaja con el token de la propia cajera. Es lo
+// mismo que hará Electron, en pequeño. No pierde nada de privilegio: la función
+// es `security definer`, y los RPC de dinero que usa por dentro siguen cerrados
+// para `authenticated` (0031).
+const INTERRUPTOR_VENTA_EN_BASE = "pos_venta_en_base";
+
+async function ventaEnBase(db: DB): Promise<boolean> {
+  const { data } = await db
+    .from("app_settings").select("value").eq("key", INTERRUPTOR_VENTA_EN_BASE).maybeSingle();
+  return (data as { value: string } | null)?.value === "on";
+}
+
+type ResultadoEnBase = SaleResult & { conflict?: boolean; duplicate?: boolean; sessionMoved?: boolean };
+
+// Un SQLSTATE son cinco caracteres. Si el error trae uno, lo lanzó la base, y
+// una excepción en la base deshace la transacción entera: es seguro decir que
+// no se cobró nada. Si no trae (se cayó la red, se agotó el tiempo), NO se sabe
+// si la venta alcanzó a guardarse, y decir "no se cobró" invitaría a cobrar dos
+// veces.
+const ES_SQLSTATE = /^[0-9A-Z]{5}$/;
+
+async function applySaleEnBase(
+  input: SaleInput & { clientOpId?: string; createdAtIso?: string },
+): Promise<ResultadoEnBase> {
+  const payload = {
+    session_id: input.sessionId,
+    device_id: input.deviceId || null,
+    client_op_id: input.clientOpId ?? null,
+    created_at_iso: input.createdAtIso ?? null,
+    items: input.items.map((i) => ({ variant_id: i.variantId, qty: i.qty })),
+    services: (input.services ?? []).map((sv) => ({
+      concept: sv.concept, description: sv.description ?? null, amount_cents: sv.amountCents,
+    })),
+    payments: input.payments.map((pg) => ({ method: pg.method, amount_cents: pg.amountCents })),
+    customer_id: input.customerId ?? null,
+    discount: input.discount?.cents
+      ? { cents: input.discount.cents, authorized_by: input.discount.authorizedBy ?? null, concept: input.discount.concept ?? null }
+      : null,
+    credit: input.credit
+      ? { due_date: input.credit.dueDate || null, authorized_by: input.credit.authorizedBy || null, notes: input.credit.notes || null }
+      : null,
+  };
+
+  // Sin tipar, igual que el cliente de servicio: con los tipos de marcador de
+  // posición de esta rama, `rpc` no sabe qué argumentos recibe. Con los tipos
+  // reales de la base (PR #3) esto se tipa solo: `Args: { p: Json }`.
+  const sesion = (await createSessionClient()) as unknown as DB;
+  const { data, error } = await sesion.rpc("pos_apply_sale", { p: payload });
+
+  if (error) {
+    // TK001: existencias. TK000: un mensaje escrito para la cajera. 42501: sin
+    // permiso. Los tres los lanzó la función y la venta no quedó.
+    if (error.code === "TK001") return { ok: false, conflict: true, error: error.message };
+    if (error.code === "TK000" || error.code === "42501") return { ok: false, error: error.message };
+    console.error("[pos_apply_sale]", error);
+    if (ES_SQLSTATE.test(error.code ?? "")) {
+      return { ok: false, error: `No se pudo registrar la venta (${error.message}). No se cobró nada: inténtalo de nuevo.` };
+    }
+    return {
+      ok: false,
+      error: `No se pudo confirmar la venta (${error.message}). Revisa en el corte si quedó registrada antes de volver a cobrarla.`,
+    };
+  }
+
+  const r = data as { ticket: NonNullable<SaleResult["ticket"]>; duplicate?: boolean; session_moved?: boolean };
+
+  // Igual que el camino viejo: la alerta de inventario bajo sale de la red y no
+  // tiene nada que hacer dentro de la transacción. Una venta repetida no movió
+  // existencias, así que no avisa dos veces.
+  if (!r.duplicate) {
+    await checkLowStockAfterSale(input.items.map((it) => ({ variantId: it.variantId, qty: it.qty })), "tienda", "Tienda física");
+  }
+
+  return { ok: true, ticket: r.ticket, duplicate: Boolean(r.duplicate), sessionMoved: Boolean(r.session_moved) };
+}
+
+// Una venta guardada sin conexión, por la base. La idempotencia, el cambio al
+// turno abierto de la misma caja y el apuntado en `sync_queue` los hace la
+// función, dentro de su transacción; aquí queda lo que sale de la red (las
+// notificaciones) y dejar constancia de lo que falló.
+async function sincronizarEnBase(
+  db: DB,
+  deviceId: string,
+  op: SyncOp,
+): Promise<SyncResult["results"][number]> {
+  // Lo que el camino VIEJO ya aplicó quedó como 'synced' sin decir qué orden
+  // generó. La función no puede devolver ese ticket y se niega a cobrarlo otra
+  // vez, con razón; pero para el POS eso ya está sincronizado, igual que antes.
+  const { data: q } = await db
+    .from("sync_queue").select("status")
+    .eq("device_id", deviceId).eq("client_op_id", op.clientOpId).maybeSingle();
+  if ((q as { status: string } | null)?.status === "synced") {
+    return { clientOpId: op.clientOpId, status: "synced" };
+  }
+
+  const res = await applySaleEnBase({
+    sessionId: op.sessionId, deviceId, clientOpId: op.clientOpId, createdAtIso: op.createdAtIso,
+    items: op.items, services: op.services, payments: op.payments,
+    customerId: op.customerId, discount: op.discount,
+  });
+
+  if (res.ok) {
+    if (res.sessionMoved && !res.duplicate) {
+      await db.from("notifications").insert({
+        type: "sync_conflict",
+        title: "Venta offline movida de turno",
+        body: `La venta ${res.ticket?.orderNumber ?? ""} se guardó sin conexión en un turno que ya cerró; entró al turno abierto de esa misma caja.`.trim(),
+        data: { client_op_id: op.clientOpId, device_id: deviceId, from_session: op.sessionId },
+        target_role: "gerente",
+      });
+    }
+    return { clientOpId: op.clientOpId, status: "synced", orderNumber: res.ticket?.orderNumber };
+  }
+
+  const sinTurno = /ya cerró y no hay otro abierto/.test(res.error ?? "");
+  const status: "conflict" | "error" = res.conflict || sinTurno ? "conflict" : "error";
+
+  // La función se deshizo completa, su apuntado en `sync_queue` incluido. Se
+  // deja constancia aquí para que el gerente lo vea; la función sabe retomar un
+  // renglón en 'error' o 'conflict' cuando la venta se reintente.
+  await db.from("sync_queue").upsert(
+    {
+      device_id: deviceId, client_op_id: op.clientOpId, operation_type: "sale",
+      payload: op, client_created_at: op.createdAtIso,
+      status, error: res.error ?? null, processed_at: new Date().toISOString(),
+    },
+    { onConflict: "device_id,client_op_id" },
+  );
+
+  if (sinTurno) {
+    await db.from("notifications").insert({
+      type: "sync_conflict",
+      title: "Venta offline sin turno",
+      body: "Una venta guardada sin conexión no se pudo aplicar: su turno ya cerró y esa caja no tiene turno abierto. Abre la caja y vuelve a sincronizar.",
+      data: { client_op_id: op.clientOpId, device_id: deviceId, session_id: op.sessionId },
+      target_role: "gerente",
+    });
+  } else if (status === "conflict") {
+    await db.from("notifications").insert({
+      type: "sync_conflict",
+      title: "Conflicto de sincronización",
+      body: "Venta offline sin stock suficiente — requiere revisión manual",
+      data: { client_op_id: op.clientOpId, device_id: deviceId, error: res.error },
+      target_role: "gerente",
+    });
+  }
+
+  return { clientOpId: op.clientOpId, status, error: res.error };
+}
+
 // Venta online inmediata.
 export async function chargeSale(input: SaleInput): Promise<SaleResult> {
   const staff = await requireStaff();
   const db = createAdminClient();
-  const res = await applySale(db, staff.id, input);
+  const res = (await ventaEnBase(db))
+    ? await applySaleEnBase(input)
+    : await applySale(db, staff.id, input);
   if (res.ok) revalidatePath("/pos");
   return { ok: res.ok, error: res.error, ticket: res.ticket };
 }
@@ -423,8 +597,15 @@ export async function processSyncBatch(deviceId: string, ops: SyncOp[]): Promise
   );
   await db.from("devices").update({ last_seen_at: new Date().toISOString() }).eq("id", deviceId);
 
+  const enBase = await ventaEnBase(db);
+
   const results: SyncResult["results"] = [];
   for (const op of ops) {
+    if (enBase) {
+      results.push(await sincronizarEnBase(db, deviceId, op));
+      continue;
+    }
+
     // Idempotencia: registrar en la cola; si ya está sincronizada, no reprocesar.
     await db.from("sync_queue").upsert(
       {

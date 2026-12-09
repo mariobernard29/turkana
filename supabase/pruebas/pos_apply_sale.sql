@@ -39,8 +39,9 @@
 -- la numeración interna de órdenes, no en folios fiscales, pero conviene
 -- saberlo antes de correrla veinte veces.
 --
--- Qué NO comprueba, y hay que probar a mano con la interfaz: rewards, fiado,
--- descuentos autorizados, y que el corte del día cuadre.
+-- Rewards, fiado y descuentos autorizados están en pos_apply_sale_cuentas.sql.
+-- Lo que sigue sin prueba automática, y hay que mirar con la interfaz: que el
+-- corte del día cuadre.
 
 do $$
 declare
