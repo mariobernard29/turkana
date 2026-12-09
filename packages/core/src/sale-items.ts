@@ -5,6 +5,11 @@
 // escritorio y el iPad pasan el del cajero. Así este módulo sirve en los tres.
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+// Sin el genérico <Database> a propósito, no por descuido: los tipos de la base
+// todavía son el placeholder de `database.types.ts`, y `createAdminClient()` ya
+// lo omite por lo mismo (tiparlo con el placeholder colapsa insert/update a
+// `never`). O sea que esto tipa exactamente igual que antes de moverlo aquí. El
+// día que se generen los tipos de verdad, se parametriza aquí y en admin.ts.
 type DB = SupabaseClient;
 
 export type LineItem = {
