@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { TablesUpdate } from "@turkana/core/database.types";
 import { findOrCreateCustomer } from "@/lib/customers";
 import { sanitizeSpots } from "@/lib/piercings";
 import { sendPiercingEmail, type PiercingEmailKind } from "@/lib/piercing-email";
@@ -77,10 +78,12 @@ export async function savePiercing(input: PiercingInput): Promise<Res & { id?: s
   }
 }
 
-const SENT_COL: Record<PiercingEmailKind, string> = {
-  care: "care_email_sent_at",
-  week: "week_email_sent_at",
-  month: "month_email_sent_at",
+// Un objeto con llave calculada pierde el tipo de la columna, así que cada tipo
+// de correo arma su propia marca en lugar de prestar el nombre de la columna.
+const SENT_PATCH: Record<PiercingEmailKind, (ts: string) => TablesUpdate<"piercings">> = {
+  care: (ts) => ({ care_email_sent_at: ts }),
+  week: (ts) => ({ week_email_sent_at: ts }),
+  month: (ts) => ({ month_email_sent_at: ts }),
 };
 
 const KIND_LABEL: Record<PiercingEmailKind, string> = {
@@ -96,7 +99,7 @@ function one<T>(v: T | T[] | null): T | null {
 
 export async function sendFollowUpEmail(id: string, kind: PiercingEmailKind): Promise<Res> {
   await requireStaff();
-  if (!SENT_COL[kind]) return { ok: false, error: "Tipo de correo desconocido" };
+  if (!SENT_PATCH[kind]) return { ok: false, error: "Tipo de correo desconocido" };
   const db = createAdminClient();
 
   const { data } = await db
@@ -135,7 +138,7 @@ export async function sendFollowUpEmail(id: string, kind: PiercingEmailKind): Pr
 // seguiría marcada como pendiente aunque el cliente ya tenga su seguimiento.
 export async function markFollowUpWhatsapp(id: string, kind: PiercingEmailKind): Promise<Res> {
   await requireStaff();
-  if (!SENT_COL[kind]) return { ok: false, error: "Tipo de seguimiento desconocido" };
+  if (!SENT_PATCH[kind]) return { ok: false, error: "Tipo de seguimiento desconocido" };
   const db = createAdminClient();
 
   const { data } = await db
@@ -174,7 +177,7 @@ async function markSent(
   title: string,
   body: string,
 ) {
-  await db.from("piercings").update({ [SENT_COL[kind]]: new Date().toISOString() }).eq("id", id);
+  await db.from("piercings").update(SENT_PATCH[kind](new Date().toISOString())).eq("id", id);
   await db.from("notifications").insert({
     type,
     title,

@@ -47,18 +47,20 @@ export async function saveEmployee(input: {
   if (amount != null && !(amount >= 0)) return { ok: false, error: "Revisa el sueldo" };
 
   const db = createAdminClient();
-  const row: Record<string, unknown> = {
+  const row = {
     full_name: fullName, code, active: input.active,
     pay_frequency: input.payFrequency,
     pay_weekday: input.payWeekday,
     pay_kind: amount != null ? input.payKind : null,
     pay_amount_cents: amount,
   };
-  if (pin) Object.assign(row, { pin_hash: await hashPin(pin), failed_attempts: 0, locked_until: null });
+  // El PIN sólo se reescribe si viene en la forma. Al dar de alta es obligatorio
+  // y eso se valida arriba, antes de llegar aquí: de ahí el `!` del insert.
+  const conPin = pin ? { pin_hash: await hashPin(pin), failed_attempts: 0, locked_until: null } : null;
 
   const { data, error } = input.id
-    ? await db.from("attendance_employees").update(row).eq("id", input.id).select("id").single()
-    : await db.from("attendance_employees").insert(row).select("id").single();
+    ? await db.from("attendance_employees").update({ ...row, ...conPin }).eq("id", input.id).select("id").single()
+    : await db.from("attendance_employees").insert({ ...row, ...conPin! }).select("id").single();
   if (error) {
     if (error.code === "23505") return { ok: false, error: `El código ${code} ya lo tiene otra persona` };
     return { ok: false, error: error.message };
@@ -145,7 +147,7 @@ export async function saveRecord(input: {
     return { scheduled_start: s?.start.toISOString() ?? null, scheduled_end: s?.end.toISOString() ?? null };
   };
 
-  let before: unknown = null;
+  let before: { employee_id: string; clock_in: string } | null = null;
   let id = input.id;
   if (id) {
     const { data: prevData } = await db.from("attendance_records")

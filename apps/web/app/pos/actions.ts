@@ -13,6 +13,7 @@ import { loadCashCutReport, loadSessionTotals } from "@/lib/cash-report";
 import { buildCashCutReceipt } from "@/lib/cash-receipt";
 import { buildLineItems } from "@/lib/sale-items";
 import type { ReceiptData } from "@/lib/escpos";
+import type { TablesInsert } from "@turkana/core/database.types";
 
 type DB = ReturnType<typeof createAdminClient>;
 const TAX_RATE = 0.16;
@@ -200,7 +201,7 @@ async function applySale(
   );
 
   let goods = 0; // importe con IVA incluido
-  const orderItems: Record<string, unknown>[] = [];
+  const orderItems: Omit<TablesInsert<"order_items">, "order_id">[] = [];
   const ticketItems: NonNullable<SaleResult["ticket"]>["items"] = [];
   for (const l of built.lines) {
     if (l.tracksInventory && (smap.get(l.variantId) ?? 0) < l.quantity)
@@ -302,8 +303,12 @@ async function applySale(
   if (creditTotal > 0 && creditAccountId) {
     const { error } = await db.rpc("charge_credit", {
       p_account: creditAccountId, p_order: order.id, p_amount: creditTotal,
-      p_due: input.credit?.dueDate || null, p_session: input.sessionId,
-      p_by: staffId, p_force: forceCredit, p_notes: input.credit?.notes || null,
+      // Postgres no expresa nulabilidad en los parámetros de función, así que el
+      // generador de tipos los emite no-nulos. Sin fecha y sin nota van NULL.
+      p_due: (input.credit?.dueDate || null) as unknown as string,
+      p_session: input.sessionId,
+      p_by: staffId, p_force: forceCredit,
+      p_notes: (input.credit?.notes || null) as unknown as string,
     });
     if (error) {
       await db.from("orders").delete().eq("id", order.id);
@@ -338,7 +343,8 @@ async function applySale(
   for (const p of payments) {
     await db.from("payments").insert({ order_id: order.id, method: p.method, amount_cents: p.amountCents, status: "completed" });
     if (p.method === "rewards") {
-      await db.rpc("redeem_rewards", { p_customer: customerId, p_order: order.id, p_amount_cents: p.amountCents, p_channel: "pos" });
+      // Una venta con Rewards sin cliente ya se rechazó arriba.
+      await db.rpc("redeem_rewards", { p_customer: customerId!, p_order: order.id, p_amount_cents: p.amountCents, p_channel: "pos" });
     } else {
       const { error } = await db.from("cash_movements").insert({
         session_id: input.sessionId, type: "sale", method: p.method, amount_cents: p.amountCents,
