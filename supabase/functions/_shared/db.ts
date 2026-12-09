@@ -14,11 +14,19 @@ export function adminClient() {
   );
 }
 
-/** Cliente anónimo, para pedirle a Auth que valide un token o una contraseña. */
+/**
+ * Cliente anónimo, para pedirle a Auth que valide una contraseña.
+ *
+ * Toma la llave publicable si existe y si no la anónima de siempre: los
+ * proyectos nuevos de Supabase ya no inyectan SUPABASE_ANON_KEY, y sin esto
+ * `createClient` reventaría con un mensaje que no dice nada.
+ */
 export function anonClient() {
-  return createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
+  const key = Deno.env.get("SUPABASE_ANON_KEY")
+    ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")
+    ?? "";
+  if (!key) throw new Error("sin llave anónima en el entorno");
+  return createClient(Deno.env.get("SUPABASE_URL")!, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
