@@ -437,9 +437,9 @@ async function applySaleEnBase(
       : null,
   };
 
-  // Sin tipar, igual que el cliente de servicio: con los tipos de marcador de
-  // posición de esta rama, `rpc` no sabe qué argumentos recibe. Con los tipos
-  // reales de la base (PR #3) esto se tipa solo: `Args: { p: Json }`.
+  // El cliente de @supabase/ssr trae un genérico de esquema que no casa con el
+  // de supabase-js, y con él `rpc` no ve los argumentos. Mismo ajuste que en
+  // lib/pos-api.ts.
   const sesion = (await createSessionClient()) as unknown as DB;
   const { data, error } = await sesion.rpc("pos_apply_sale", { p: payload });
 

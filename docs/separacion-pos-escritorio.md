@@ -363,6 +363,13 @@ siguiente. Cada fase es un cambio desplegable y reversible.
   diferencias inexplicadas en los precortes del personal.
 
 ### F3 · `pos-client` y el POS web sin `service_role` · 2–3 días
+
+> **Avance (9 dic 2026):** hecho el flujo de caja de un día —venta, abrir turno, resguardo,
+> gasto/ingreso, precorte y corte— detrás de `NEXT_PUBLIC_POS_RPC`. Las cinco funciones de
+> caja están en la migración `0042` (probada 12/12 en producción sin dejar nada, **sin
+> aplicar todavía**). Siguen por server action: apartados, fiado y abonos, devoluciones y
+> cambios, clientes, impresión, asistencia y la cola sin conexión (sus avisos al gerente
+> escriben `notifications`, que la cajera no puede escribir).
 - `packages/core/src/pos-client.ts` con las firmas de hoy.
 - Bandera `NEXT_PUBLIC_POS_RPC=1`: con ella, los componentes usan `pos-client` (JWT del
   cajero); sin ella, las server actions. Se prueba en preview, luego un día **sólo en el

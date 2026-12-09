@@ -6,7 +6,7 @@
 // caja— y los dos entran al corte del turno.
 import { useEffect, useState, useCallback } from "react";
 import { X, Loader2, Printer, ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { getCajaInfo, registerCashEntry } from "@/app/pos/caja-actions";
+import { getCajaInfo, registerCashEntry } from "@/lib/pos-api";
 import { printReceipt } from "@/lib/print-direct";
 import { formatMXN, cn } from "@/lib/utils";
 

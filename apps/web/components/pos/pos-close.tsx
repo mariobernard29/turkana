@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { formatStore } from "@/lib/dates";
 import { useRouter } from "next/navigation";
 import { X, Loader2, Printer } from "lucide-react";
-import { getSessionTotals, closeSession } from "@/app/pos/actions";
+import { getSessionTotals, closeSession } from "@/lib/pos-api";
 import { getOpenSessionInfo } from "@/app/pos/corte-actions";
 import { getPrinterStatus, type PrinterStatus } from "@/app/pos/print-actions";
 import type { OpenSession } from "@/lib/cash-report";

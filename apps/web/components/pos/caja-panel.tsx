@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { X, Loader2, AlertTriangle, ShieldCheck, Printer } from "lucide-react";
-import { getCajaInfo, createCashDrop, precut, type CajaInfo } from "@/app/pos/caja-actions";
+import { getCajaInfo, createCashDrop, precut, type CajaInfo } from "@/lib/pos-api";
 import { printReceipt } from "@/lib/print-direct";
 import { formatMXN, cn } from "@/lib/utils";
 

@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { openSession, forgetRegister } from "@/app/pos/actions";
+import { forgetRegister } from "@/app/pos/actions";
+import { openSession } from "@/lib/pos-api";
 import { getDeviceId, deviceLabel, detectPlatform, setRegisterId } from "@/lib/offline/device";
 
 // Si tras abrir el turno la pantalla no cambia en este tiempo, se recarga
