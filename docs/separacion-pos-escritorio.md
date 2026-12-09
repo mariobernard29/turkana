@@ -2,6 +2,9 @@
 
 Plan de trabajo. El estado de cada fase se actualiza aquí mismo.
 
+> **Este repositorio es público.** Lo que describa un hueco de seguridad sin tapar, datos
+> fiscales o credenciales va en `docs/privado/`, que está en `.gitignore`.
+
 ## Contexto
 
 Hoy todo es una sola app Next.js 16 en `apps/web`, desplegada en Vercel: la tienda en
@@ -105,7 +108,8 @@ serán la URL y la llave anon de Supabase —públicas por diseño— y la IP de
 |---|---|
 | Los 10 RPC revocados en `0031_rpc_solo_servidor.sql` (`decrement_stock`, `charge_credit`, `pay_credit`, `pay_layaway`, `reserve_stock`, `release_reserved`, `redeem_rewards`, `credit_rewards`, `reverse_credit_charge`, `expire_rewards`) | **Siguen revocados.** Los llaman las funciones plpgsql nuevas, que son las únicas con `grant execute to authenticated`. El privilegio queda *dentro* de la base. |
 | Inserts a `notifications` y `audit_logs`, updates de `app_settings` (sin política de escritura) | Dentro de esas mismas funciones `SECURITY DEFINER`. No se abren políticas de escritura amplias. |
-| Escrituras de `stock_levels`, `inventory_movements`, `products`, `product_variants` (exigen `has_permission('inventario.ajustar')`, que el cajero **no** tiene) | **Ninguna escritura de stock desde el cliente.** Todo por `decrement_stock` / `reserve_stock` dentro de las funciones definer. |
+| Inserts a `payments` (¡uno por cada forma de pago de cada venta!) y a `cash_movements` | Dentro de `pos_apply_sale`: `payments` **no tiene política de escritura**, así que sin esto no se puede cobrar. |
+| Escrituras de `stock_levels`, `inventory_movements`, `products`, `product_variants` | **Ninguna escritura de stock desde el cliente**, aunque el cajero sí tenga `inventario.ajustar` (lo tiene): todo por `decrement_stock` / `reserve_stock` dentro de las funciones definer, para que las existencias y su bitácora se muevan juntas y en una sola transacción. |
 | `attendance_*` (RLS activa **sin ninguna política**, ver `0032_asistencia.sql:63-65`) y el hash scrypt del PIN | Edge Function `attendance`. No se abren políticas: el hash del PIN no debe ser legible por un cajero. |
 | `auth.admin` (alta/baja de personal; número de empleado → correo) | Edge Functions `staff-admin` y `employee-lookup` |
 | Resend (cortes, stock bajo, pedidos, guías, nómina, cupones) | Edge Function `notify` |
@@ -324,14 +328,17 @@ siguiente. Cada fase es un cambio desplegable y reversible.
 
 ### F0 · Red de seguridad y medición · 1–2 días
 - Respaldo completo (`pg_dump`) y comprobar la restauración en un proyecto de rama.
-- Un script **de sólo lectura** que se autentique como cajero real y ejecute las ~40
-  consultas que hoy hace el POS con `service_role`, reportando cuáles devuelven 0 filas o
-  `42501`. Predicción: asistencia (3 tablas), insert a `notifications`, insert a
-  `audit_logs`, update de `app_settings`, update de `stock_levels`, insert a
-  `inventory_movements`, update de `product_variants`.
+- ✅ **Inventario de brechas de RLS leído de producción.** Vive en
+  `docs/privado/f0-brechas-rls.md`, **fuera de git a propósito**: describe un hueco sin
+  tapar de un sistema en uso y este repositorio es público. Si no lo tienes, se regenera
+  consultando `pg_policies` y la tabla `role_permissions`.
+- Falta la mitad dinámica: un script **de sólo lectura** que se autentique como cajero
+  real y ejecute las ~40 consultas que hoy hace el POS con `service_role`, para cazar lo
+  que las políticas permiten en teoría pero una consulta concreta rompe. Necesita un
+  usuario de prueba con rol `cajero` y se corre contra una rama de Supabase.
 - Tomar la línea base de Vercel (invocaciones y GB-h por ruta, 30 días), para poder
   demostrar el ahorro.
-- **Listo cuando:** existe el reporte de brechas de RLS y la línea base de costo.
+- **Listo cuando:** existe el reporte de brechas de RLS (hecho) y la línea base de costo.
 
 ### F1 · Monorepo, sin cambio funcional · 2–3 días — ✅ la parte de `core` ya está hecha
 - ✅ `package.json` raíz con workspaces; `packages/core` creado moviendo 18 módulos, con
@@ -382,7 +389,8 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 ### F6 · Admin dentro de Electron · 5–8 días (la fase más grande)
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).
 - **F6b** escrituras de catálogo e inventario (`productos/actions.ts`, las 619 líneas de
-  `excel-actions.ts`): comprobar que el rol del dueño tenga `inventario.ajustar`.
+  `excel-actions.ts`). Los permisos ya están comprobados: `admin` y `super_admin` tienen
+  `inventario.ajustar`.
 - **F6c** ajustes, cajas e impresoras, alta de personal (→ `staff-admin`), asistencia
   (→ `attendance`).
 - `/admin` en Vercel sigue en pie **toda** la fase.
@@ -438,14 +446,19 @@ decodificar el JWT y abortar con un mensaje explícito si falta `user_role`; agr
 comprobación a `/api/health`; y documentar el registro del hook en `BACKEND_SETUP.md`,
 porque hoy no es reproducible desde las migraciones.
 
-**2. Quitar `service_role` rompe lo que hoy se salta la RLS.** Confirmado leyendo las
-migraciones, por gravedad: `attendance_*` sin políticas (`0032:63-65`) → el checador
-muere; insert a `notifications` (`0012:163`); insert a `audit_logs` (`0012:165`); update
-de `app_settings` (`0012:141`); y las escrituras de `stock_levels`, `inventory_movements`,
-`products`, `product_variants`, `product_images`, que exigen `inventario.ajustar`
-(`0012:130-139`), permiso que el cajero no tiene. Todas quedan dentro de funciones
-definer o de Edge Functions. Se comprueba con el script de F0, repetido como prueba de
-regresión antes de cada fase.
+**2. Quitar `service_role` rompe lo que hoy se salta la RLS.** Ya está inventariado
+contra la base de producción. Lo que **deniega** —y por tanto se puede nombrar aquí sin
+riesgo— son las tablas que el sistema escribe y que sólo tienen política de lectura:
+`payments`, `audit_logs`, `notifications`, `app_settings`, más las 3 de asistencia, que
+tienen RLS y cero políticas. La de `payments` es la grave y no estaba prevista:
+`applySale` inserta un renglón por cada forma de pago de cada venta, así que sin cerrarla
+**no se puede cobrar**. Todas quedan dentro de funciones definer o de Edge Functions.
+
+El inventario también encontró **un permiso mal asignado que hay que corregir en la `0036`,
+antes de la F3**. Como es un hueco todavía abierto en un sistema en uso y este repositorio
+es público, el detalle vive fuera de git, en `docs/privado/f0-brechas-rls.md`. Ahí está
+también la mitad que falta de la F0: ejecutar las consultas del POS autenticado como
+cajero real, en una rama de Supabase.
 
 **3. Mover el POS a RLS ensancha la superficie.** Hoy el `service_role` vive en el
 servidor y el cajero sólo puede hacer lo que la interfaz le ofrece. Mañana su JWT, sacado
