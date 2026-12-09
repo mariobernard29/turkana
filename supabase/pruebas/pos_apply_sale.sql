@@ -29,6 +29,16 @@
 --      vez devuelve el ticket de la primera.
 --   5. Una venta cuyo turno ya cerró entra al turno abierto de la MISMA caja.
 --
+--   4b. Una venta que el POS web dejó marcada como fallida se puede
+--       reintentar. Importa durante la transición: el POS web deja renglones
+--       en sync_queue con 'pending', 'error' o 'conflict' y ésos se quedan.
+--
+-- LO ÚNICO que no se deshace: el folio. Sale de nextval('order_folio_seq') y
+-- las secuencias no entran en el rollback, así que cada corrida se come cuatro
+-- o cinco folios y el siguiente ticket real salta esos números. Es un hueco en
+-- la numeración interna de órdenes, no en folios fiscales, pero conviene
+-- saberlo antes de correrla veinte veces.
+--
 -- Qué NO comprueba, y hay que probar a mano con la interfaz: rewards, fiado,
 -- descuentos autorizados, y que el corte del día cuadre.
 
@@ -217,8 +227,24 @@ begin
       if v_n <> 1 then
         raise exception 'PRUEBA FALLÓ (4): se registraron % ventas con el mismo client_op_id', v_n;
       end if;
+      -- 4b. Un renglón que dejó un intento fallido del POS web tiene que poder
+      -- reintentarse: si no, esa venta queda imposible de cobrar para siempre.
+      update sync_queue set status = 'error', error = 'falla simulada',
+             payload = payload - 'applied_order_id'
+       where device_id = v_dev and client_op_id = v_op;
+      v_res2 := pos_apply_sale(jsonb_build_object(
+        'session_id', v_ses, 'device_id', v_dev, 'client_op_id', v_op,
+        'items',    jsonb_build_array(jsonb_build_object('variant_id', v_var_a, 'qty', 1)),
+        'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amount_cents', v_precio_a))
+      ));
+      if (v_res2->>'ok')::boolean is not true or (v_res2->>'duplicate')::boolean then
+        raise exception 'PRUEBA FALLÓ (4b): no se pudo reintentar una venta que nunca se aplicó · %', v_res2;
+      end if;
+
       v_rep := v_rep || format(E'\n  4 · idempotencia: dos llamadas, una venta (%s) — OK',
                                v_res#>>'{ticket,orderNumber}');
+      v_rep := v_rep || format(E'\n  4b · reintento de una fallida del POS web: se cobró (%s) — OK',
+                               v_res2#>>'{ticket,orderNumber}');
     end if;
   end;
 
