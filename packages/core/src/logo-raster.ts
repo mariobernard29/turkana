@@ -1,7 +1,7 @@
 // GENERADO por scripts/gen-logo-raster.mjs — no editar a mano.
 // Logo de 512×145 puntos empaquetado a 1bpp para `GS v 0`.
-// Para regenerarlo tras cambiar public/turkana-logo.png:
-//   node scripts/gen-logo-raster.mjs
+// Para regenerarlo tras cambiar apps/web/public/turkana-logo.png:
+//   node apps/web/scripts/gen-logo-raster.mjs
 import type { RasterLogo } from "./receipt-layout";
 
 const WIDTH_BYTES = 64;
