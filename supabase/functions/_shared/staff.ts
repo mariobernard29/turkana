@@ -1,6 +1,6 @@
 // Quién llama: la comprobación que va ANTES de tocar la llave de servicio.
 //
-// Las seis funciones de este directorio usan `service_role`, que se salta la
+// Las funciones de este directorio usan `service_role`, que se salta la
 // RLS. Lo que las hace seguras no es la RLS, entonces, sino esta puerta. Si se
 // equivoca, no hay una segunda línea de defensa.
 //

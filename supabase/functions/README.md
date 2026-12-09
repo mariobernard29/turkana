@@ -105,6 +105,22 @@ supabase functions deploy notify
 supabase functions deploy staff-auth --no-verify-jwt
 ```
 
+## Desplegar SIEMPRE con la CLI, nunca a mano
+
+Con la CLI (los comandos de arriba) el que se sube es el archivo de este
+directorio, tal cual. Si se sube el texto a mano —pegado en un panel, o por una
+herramienta que pide el contenido en lugar de la ruta— lo que corre en
+producción deja de ser lo que dice el repo, y eso ya pasó una vez:
+
+En el primer despliegue de `attendance` se subió una versión escrita de memoria
+a la que le faltaba `import { Buffer } from "node:buffer"`. En Deno `Buffer` no
+es global, así que esa versión **habría reventado en el primer PIN** —no al
+desplegar, no al arrancar: en la primera persona que fuera a marcar—. El archivo
+del repo sí lo tenía. Se descubrió al comparar los dos, no al probar.
+
+La moraleja no es "con cuidado": es que el archivo manda. Si hay que desplegar
+sin la CLI, después se baja lo desplegado y se compara con el archivo.
+
 ## Probar
 
 El PIN de asistencia es el punto delicado: los hashes guardados los hizo

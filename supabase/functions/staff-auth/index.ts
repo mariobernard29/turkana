@@ -27,6 +27,14 @@
 // aquí: se mueve en la Fase 3 con el resto del admin, y hasta entonces sigue en
 // las server actions.
 //
+// EL REGISTRO
+// Las cuatro causas de un login fallido —el número no existe, la cuenta no tiene
+// correo, la contraseña está mal, la cuenta no es del personal— dan la MISMA
+// respuesta a propósito. El costo es que desde afuera no se puede diagnosticar
+// nada: la primera vez que se probó hubo que adivinar cuál de las cuatro era.
+// Por eso cada fallo deja en el log en qué paso fue. La contraseña y el correo
+// nunca se registran.
+//
 // AUTENTICACIÓN
 // `verify_jwt = false`, obligadamente: en el login todavía no hay sesión. La
 // contraseña es la autenticación. Hay que desplegarla con `--no-verify-jwt`.
@@ -56,35 +64,51 @@ Deno.serve(async (req) => {
 
     const identificador = String(body.identifier ?? "").trim();
     const password = String(body.password ?? "");
-    if (!identificador || !password) return json({ ok: false, error: MAL }, 401);
+    if (!identificador || !password) {
+      console.error("[staff-auth] paso 0: vino sin identificador o sin contraseña");
+      return json({ ok: false, error: MAL }, 401);
+    }
 
     // El campo acepta el número de empleado o, para quien lo prefiera, el correo
     // de siempre: se distinguen por la arroba.
     const porCorreo = identificador.includes("@");
-    if (!porCorreo && !CODE_RE.test(identificador)) return json({ ok: false, error: MAL }, 401);
+    if (!porCorreo && !CODE_RE.test(identificador)) {
+      console.error("[staff-auth] paso 0: el identificador no es ni cuatro dígitos ni correo");
+      return json({ ok: false, error: MAL }, 401);
+    }
 
     const db = adminClient();
     let email: string | null = identificador;
 
     if (!porCorreo) {
-      const { data } = await db
+      const { data, error: ePerfil } = await db
         .from("profiles")
         .select("id")
         .eq("employee_code", identificador)
         .is("deleted_at", null)
         .maybeSingle();
+      if (ePerfil) console.error("[staff-auth] paso 1, buscar el número:", ePerfil.message);
       const id = (data as { id: string } | null)?.id;
-      if (!id) return json({ ok: false, error: MAL }, 401);
-      const { data: user } = await db.auth.admin.getUserById(id);
+      if (!id) {
+        console.error("[staff-auth] paso 1: ningún perfil con ese número");
+        return json({ ok: false, error: MAL }, 401);
+      }
+      const { data: user, error: eUser } = await db.auth.admin.getUserById(id);
+      if (eUser) console.error("[staff-auth] paso 2, leer auth.users:", eUser.message);
       email = user?.user?.email ?? null;
     }
-    if (!email) return json({ ok: false, error: MAL }, 401);
+    if (!email) {
+      console.error("[staff-auth] paso 2: la cuenta no tiene correo");
+      return json({ ok: false, error: MAL }, 401);
+    }
 
     // La contraseña la revisa Auth, con su propio límite de intentos. Se usa el
     // cliente anónimo a propósito: así la sesión que vuelve es una sesión normal
     // de usuario, no algo firmado con la llave de servicio.
     const { data: sesion, error } = await anonClient().auth.signInWithPassword({ email, password });
     if (error || !sesion?.session || !sesion.user) {
+      console.error("[staff-auth] paso 3, Auth rechazó la contraseña:",
+        error?.status ?? "", error?.code ?? "", error?.message ?? "sin sesión");
       return json({ ok: false, error: MAL }, 401);
     }
 
@@ -107,7 +131,8 @@ Deno.serve(async (req) => {
     if (!p || !p.is_active || p.deleted_at || !rol || !ROLES_DE_PERSONAL.includes(rol)) {
       // La sesión ya existe del lado de Auth; se cierra para no dejarla viva.
       await db.auth.admin.signOut(sesion.session.access_token).catch(() => {});
-      console.warn("[staff-auth] entró una cuenta que no es del personal:", sesion.user.id);
+      console.warn("[staff-auth] paso 4: entró una cuenta que no es del personal · rol:",
+        rol ?? "ninguno");
       return json({ ok: false, error: MAL }, 401);
     }
 
@@ -118,6 +143,8 @@ Deno.serve(async (req) => {
     // El perfil viaja junto con la sesión para que Electron pueda dibujar su
     // menú sin una segunda vuelta. El claim `user_role` del token sirve para la
     // RLS; esto es para la interfaz.
+    console.log(`[staff-auth] entró ${p.employee_code} (${rol})`);
+
     return json({
       ok: true,
       session: {
@@ -135,7 +162,7 @@ Deno.serve(async (req) => {
       },
     });
   } catch (e) {
-    console.error("[staff-auth]", e);
+    console.error("[staff-auth] excepción:", e);
     return json({ ok: false, error: MAL }, 401);
   }
 });
