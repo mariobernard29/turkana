@@ -7,6 +7,9 @@ import { formatMXN } from "@/lib/utils";
 import { businessRange, formatStore } from "@/lib/dates";
 import { loadOpenSessions, type OpenSession } from "@/lib/cash-report";
 import { PAID } from "@/lib/reports";
+import type { Database } from "@turkana/core/database.types";
+
+type Tabla = keyof Database["public"]["Tables"];
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +39,7 @@ async function loadKpis() {
     return rows.reduce((s, o) => s + (o.total_cents ?? 0), 0);
   }, 0);
 
-  const count = (table: string, build: (q: any) => any) =>
+  const count = (table: Tabla, build: (q: any) => any) =>
     safe(async () => {
       const { count } = await build(
         db.from(table).select("*", { count: "exact", head: true }),

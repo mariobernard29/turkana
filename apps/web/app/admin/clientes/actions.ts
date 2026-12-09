@@ -34,7 +34,7 @@ export async function cancelLayaway(layawayId: string): Promise<Res> {
   const { data: items } = await db
     .from("layaway_items").select("variant_id, quantity").eq("layaway_id", layawayId);
   const lines = ((items as unknown as { variant_id: string | null; quantity: number }[]) ?? [])
-    .filter((it) => it.variant_id);
+    .filter((it): it is { variant_id: string; quantity: number } => it.variant_id != null);
   const toRelease = lines.length
     ? lines
     : l.variant_id ? [{ variant_id: l.variant_id, quantity: 1 }] : [];

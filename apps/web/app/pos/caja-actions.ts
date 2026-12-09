@@ -223,7 +223,9 @@ export async function registerExchange(input: {
   if (!loc) return { ok: false, error: "Almacén tienda no configurado" };
 
   // Salida de la pieza nueva (valida stock).
-  const { error: decErr } = await db.rpc("decrement_stock", { p_variant: input.newVariantId, p_location_key: "tienda", p_qty: input.qty, p_ref_type: "exchange", p_ref_id: null });
+  // p_ref_id va NULL porque un cambio no cuelga de ninguna orden; el generador lo
+  // emite no-nulo porque Postgres no expresa nulabilidad en los parámetros.
+  const { error: decErr } = await db.rpc("decrement_stock", { p_variant: input.newVariantId, p_location_key: "tienda", p_qty: input.qty, p_ref_type: "exchange", p_ref_id: null as unknown as string });
   if (decErr) return { ok: false, error: `Sin stock de la pieza nueva` };
 
   // Reingreso de la pieza devuelta.

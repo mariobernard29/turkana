@@ -4,11 +4,16 @@ import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyOrderPaid, checkLowStockAfterSale } from "@/lib/admin-alerts";
 import { MAIN_LOCATION_KEY, MAIN_LOCATION_LABEL } from "@/lib/inventory";
+import type { Json } from "@turkana/core/database.types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type DB = ReturnType<typeof createAdminClient>;
+
+// El evento de Stripe es JSON de origen (así llega en el cuerpo del webhook),
+// pero el tipo del SDK no lo declara así.
+const comoJson = (v: unknown) => v as Json;
 
 // Con qué pagó la clienta, de verdad.
 //
@@ -38,7 +43,7 @@ async function metodoReal(pi: Stripe.PaymentIntent): Promise<"stripe" | "oxxo"> 
 async function fulfillOrder(
   db: DB,
   orderId: string,
-  payment: { method: string; amountCents: number; intentId?: string; chargeId?: string; raw: unknown },
+  payment: { method: string; amountCents: number; intentId?: string; chargeId?: string; raw: Json },
 ) {
   const { data: orderData } = await db
     .from("orders")
@@ -152,7 +157,7 @@ export async function POST(req: Request) {
             method: "stripe",
             amountCents: s.amount_total ?? 0,
             intentId: s.payment_intent ? String(s.payment_intent) : undefined,
-            raw: event,
+            raw: comoJson(event),
           });
         } else if (orderId) {
           // OXXO: voucher generado, aún sin pagar.
@@ -173,7 +178,7 @@ export async function POST(req: Request) {
             amountCents: pi.amount_received ?? pi.amount,
             intentId: pi.id,
             chargeId: (pi.latest_charge as string) ?? undefined,
-            raw: event,
+            raw: comoJson(event),
           });
         }
         break;
