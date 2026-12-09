@@ -175,23 +175,42 @@ begin
       raise exception 'Una venta con client_op_id necesita device_id' using errcode = 'TK000';
     end if;
 
+    -- 'pending', no 'processing': el CHECK de la tabla sólo admite pending,
+    -- synced, error y conflict. Dentro de esta transacción nadie más lo ve.
     insert into sync_queue (device_id, client_op_id, operation_type, payload, status, client_created_at)
-    values (v_device, v_client_op, 'sale', p, 'processing', v_created)
+    values (v_device, v_client_op, 'sale', p, 'pending', v_created)
     on conflict (device_id, client_op_id) do nothing;
 
     if not found then
+      -- Ya había renglón. El `for update` hace dos cosas: espera a que termine
+      -- otra llamada que lo tenga tomado, y vuelve a leer la versión más nueva
+      -- después de esperar. Sin él, dos vaciados del outbox a la vez leerían los
+      -- dos el estado viejo y cobrarían dos veces.
       select (payload->>'applied_order_id')::uuid, status
         into v_prev_order, v_estado
         from sync_queue
-       where device_id = v_device and client_op_id = v_client_op;
+       where device_id = v_device and client_op_id = v_client_op
+         for update;
 
       if v_prev_order is not null then
         return pos_sale_ticket(v_prev_order) || jsonb_build_object('ok', true, 'duplicate', true);
       end if;
-      -- Existe el apuntado pero sin orden: o va otra llamada a medio camino, o
-      -- aquella falló. Que el cliente reintente; no se cobra a ciegas.
-      raise exception 'Esa venta ya se está procesando (%). Espera y vuelve a intentar.', coalesce(v_estado, 'en curso')
-        using errcode = 'TK000';
+
+      if v_estado = 'synced' then
+        -- Se aplicó por el camino viejo, que no apuntaba cuál orden quedó. No
+        -- se puede devolver el ticket y NO se puede volver a cobrar.
+        raise exception 'Esa venta ya se aplicó antes. Búscala en el corte antes de volver a cobrarla.'
+          using errcode = 'TK000';
+      end if;
+
+      -- 'pending', 'error' o 'conflict': el renglón lo dejó un intento que
+      -- NUNCA se aplicó —el POS web los deja así cuando una venta falla, y se
+      -- quedan—. Si aquí se rechazara, esa venta quedaría imposible de
+      -- reintentar para siempre. Se retoma el renglón y se cobra.
+      update sync_queue
+         set payload = p, status = 'pending', error = null, processed_at = null,
+             client_created_at = v_created
+       where device_id = v_device and client_op_id = v_client_op;
     end if;
   end if;
 
