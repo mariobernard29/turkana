@@ -2,7 +2,7 @@
 // Respeta la sesión del usuario vía cookies (RLS aplica con su rol).
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import type { Database } from "./database.types";
+import type { Database } from "@turkana/core/database.types";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 

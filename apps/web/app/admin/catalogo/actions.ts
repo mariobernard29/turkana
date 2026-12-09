@@ -24,8 +24,10 @@ export async function updateCategory(input: { id: string; name: string; parentId
   await requireStaff();
   const db = createAdminClient();
   if (!input.name.trim()) return { ok: false, error: "El nombre es obligatorio" };
-  const patch: Record<string, unknown> = { name: input.name.trim(), slug: slugify(input.name), parent_id: input.parentId || null };
-  if (input.hiddenOnline !== undefined) patch.hidden_online = input.hiddenOnline;
+  const patch = {
+    name: input.name.trim(), slug: slugify(input.name), parent_id: input.parentId || null,
+    ...(input.hiddenOnline !== undefined ? { hidden_online: input.hiddenOnline } : {}),
+  };
   const { error } = await db.from("categories").update(patch).eq("id", input.id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/admin/productos");
