@@ -8,7 +8,16 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todas las rutas salvo estáticos e imágenes.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Sólo donde hace falta. `updateSession` hace un `auth.getUser()` —una ida y
+    // vuelta a Supabase— y antes esto corría en CADA navegación de la tienda
+    // pública, que es tráfico anónimo sin sesión que refrescar.
+    //
+    // Las tres primeras son las que el middleware protege de verdad; /checkout va
+    // para que a una clienta de Rewards le llegue la sesión fresca al pagar.
+    "/pos/:path*",
+    "/admin/:path*",
+    "/rewards/cuenta/:path*",
+    "/checkout/:path*",
+    "/auth/:path*",
   ],
 };

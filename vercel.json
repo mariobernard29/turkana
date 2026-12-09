@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build -w turkana-web",
+  "outputDirectory": "apps/web/.next",
+  "crons": [
+    { "path": "/api/cron/asistencia", "schedule": "0 14 * * *" }
+  ]
+}
