@@ -6,9 +6,9 @@
 // caja— y los dos entran al corte del turno.
 import { useEffect, useState, useCallback } from "react";
 import { X, Loader2, Printer, ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { getCajaInfo, registerCashEntry } from "@/lib/pos-api";
-import { printReceipt } from "@/lib/print-direct";
-import { formatMXN, cn } from "@/lib/utils";
+import { getCajaInfo, registerCashEntry } from "./api";
+import { printReceipt } from "./print-direct";
+import { formatMXN, cn } from "@turkana/core/utils";
 
 const field = "w-full rounded-lg border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none focus:border-gold";
 const label = "mb-1.5 block text-xs uppercase tracking-wider text-muted";

@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { X, Loader2, Printer } from "lucide-react";
-import { registerExchange } from "@/lib/pos-api";
-import type { PosVariant } from "@/components/pos/pos-sale";
-import { printReceipt } from "@/lib/print-direct";
-import { VariantSearch } from "@/components/pos/variant-search";
-import { formatMXN } from "@/lib/utils";
-import { POS_METHODS } from "@/lib/payments";
+import { registerExchange } from "./api";
+import type { PosVariant } from "./pos-sale";
+import { printReceipt } from "./print-direct";
+import { VariantSearch } from "./variant-search";
+import { formatMXN } from "@turkana/core/utils";
+import { POS_METHODS } from "@turkana/core/payments";
 
 type Method = "cash" | "debit" | "credit_card" | "amex" | "transfer";
 const field = "w-full rounded-lg border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none focus:border-gold";

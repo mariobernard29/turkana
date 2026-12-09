@@ -8,13 +8,13 @@ import { X, Loader2, Plus, Search, Trash2 } from "lucide-react";
 import {
   getAccountsData, addLayawayPayment, convertLayaway,
   createCreditAccount, addCreditPayment, type AccountsData, type AbonoResult,
-} from "@/lib/pos-api";
-import { CustomerSearch } from "@/components/pos/customer-search";
-import type { PosCustomer } from "@/lib/pos-api";
-import { printReceipt } from "@/lib/print-direct";
-import type { ReceiptData } from "@/lib/escpos";
-import { formatMXN, cn } from "@/lib/utils";
-import { POS_METHODS } from "@/lib/payments";
+} from "./api";
+import { CustomerSearch } from "./customer-search";
+import type { PosCustomer } from "./api";
+import { printReceipt } from "./print-direct";
+import type { ReceiptData } from "@turkana/core/escpos";
+import { formatMXN, cn } from "@turkana/core/utils";
+import { POS_METHODS } from "@turkana/core/payments";
 
 type Method = "cash" | "debit" | "credit_card" | "amex" | "transfer";
 type ActionResult = { ok: boolean; error?: string; comprobante?: ReceiptData };

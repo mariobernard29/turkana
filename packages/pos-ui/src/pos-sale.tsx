@@ -1,26 +1,27 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { useRouter } from "./plataforma";
+import { Image } from "./plataforma";
 import { Search, Minus, Plus, Trash2, Loader2, AlertTriangle, Calculator, Menu, X } from "lucide-react";
-import type { SaleResult, CreditInput } from "@/app/pos/actions";
-import { chargeSale, getCajaInfo } from "@/lib/pos-api";
-import type { PosCustomer } from "@/lib/pos-api";
-import { CustomerSearch } from "@/components/pos/customer-search";
-import { formatMXN, productImageUrl, cn } from "@/lib/utils";
-import { POS_CARD_BUTTONS, POS_METHODS, type PaymentMethod } from "@/lib/payments";
-import { PosClose } from "@/components/pos/pos-close";
-import { TicketModal } from "@/components/pos/ticket-modal";
-import { AccountsPanel } from "@/components/pos/accounts-panel";
-import { LayawayModal } from "@/components/pos/layaway-modal";
-import { ReturnsModal } from "@/components/pos/returns-modal";
-import { CajaPanel } from "@/components/pos/caja-panel";
-import { CashEntryModal } from "@/components/pos/cash-entry-modal";
-import { PaymentCalculator } from "@/components/pos/payment-calculator";
-import { useOnline } from "@/components/pos/use-online";
-import { cacheProducts, getCachedProducts, enqueueSale, type CachedProduct } from "@/lib/offline/db";
-import { getDeviceId } from "@/lib/offline/device";
+import type { SaleResult, CreditInput } from "./api";
+import { chargeSale, getCajaInfo } from "./api";
+import type { PosCustomer } from "./api";
+import { CustomerSearch } from "./customer-search";
+import { formatMXN, cn } from "@turkana/core/utils";
+import { productImageUrl } from "./plataforma";
+import { POS_CARD_BUTTONS, POS_METHODS, type PaymentMethod } from "@turkana/core/payments";
+import { PosClose } from "./pos-close";
+import { TicketModal } from "./ticket-modal";
+import { AccountsPanel } from "./accounts-panel";
+import { LayawayModal } from "./layaway-modal";
+import { ReturnsModal } from "./returns-modal";
+import { CajaPanel } from "./caja-panel";
+import { CashEntryModal } from "./cash-entry-modal";
+import { PaymentCalculator } from "./payment-calculator";
+import { useOnline } from "./use-online";
+import { cacheProducts, getCachedProducts, enqueueSale, type CachedProduct } from "./offline/db";
+import { getDeviceId } from "./offline/device";
 
 export type PosSize = { variantId: string; talla: string; priceCents: number; stock: number; lowThreshold: number };
 export type PosProduct = {

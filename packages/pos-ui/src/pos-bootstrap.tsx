@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "./plataforma";
 import { WifiOff, RefreshCw, Check, AlertTriangle, Printer } from "lucide-react";
 import { useOnline } from "./use-online";
-import { getDeviceId } from "@/lib/offline/device";
-import { getPendingOps, markOp, statusCounts } from "@/lib/offline/db";
-import { processSyncBatch } from "@/lib/pos-api";
-import { getPrinterStatus, type PrinterStatus } from "@/lib/pos-api";
-import { useLiveRefresh } from "@/lib/use-live-refresh";
+import { getDeviceId } from "./offline/device";
+import { getPendingOps, markOp, statusCounts } from "./offline/db";
+import { processSyncBatch } from "./api";
+import { getPrinterStatus, type PrinterStatus } from "./api";
+import { useLiveRefresh } from "./plataforma";
 
 export function PosBootstrap() {
   // Precios, altas/bajas de producto y existencias, en cuanto cambian en el panel.

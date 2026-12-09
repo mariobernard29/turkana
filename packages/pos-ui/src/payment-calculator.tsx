@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { X, Delete, Check, Bookmark, HandCoins } from "lucide-react";
-import { formatMXN, cn } from "@/lib/utils";
-import type { PaymentMethod } from "@/lib/payments";
+import { formatMXN, cn } from "@turkana/core/utils";
+import type { PaymentMethod } from "@turkana/core/payments";
 
 type Split = { method: PaymentMethod; amountCents: number };
 

@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { X, Loader2, AlertTriangle, ShieldCheck, Printer } from "lucide-react";
-import { getCajaInfo, createCashDrop, precut, type CajaInfo } from "@/lib/pos-api";
-import { printReceipt } from "@/lib/print-direct";
-import { formatMXN, cn } from "@/lib/utils";
+import { getCajaInfo, createCashDrop, precut, type CajaInfo } from "./api";
+import { printReceipt } from "./print-direct";
+import { formatMXN, cn } from "@turkana/core/utils";
 
 const field = "w-full rounded-lg border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none focus:border-gold";
 const label = "mb-1.5 block text-xs uppercase tracking-wider text-muted";

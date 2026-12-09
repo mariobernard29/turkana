@@ -397,6 +397,15 @@ Mover `components/pos/*` y los `components/ui/*` que usan; quitar `next/navigati
 `next/link` y `next/image` (7 archivos, ~30 líneas).
 **Listo cuando:** el POS web se ve y se comporta igual, con la bandera de F3 encendida.
 
+> **Avance (9 dic 2026):** hecho el movimiento. `packages/pos-ui` tiene los 16 componentes
+> de `components/pos`, más `print-direct` y `offline/*`, y no importa nada de Next. Lo que
+> cambia entre apps lo pone cada una con `configurarPos()` (`plataforma.tsx`): la API
+> (`api.ts`, con la forma de `pos-client` sin la conexión), `useRouter`, `useLiveRefresh`,
+> `Link`, `Image` y la URL de las fotos. En la web lo pone `apps/web/lib/pos-plataforma.tsx`
+> y se entra por `apps/web/components/pos.tsx`; tsc comprueba que los dos caminos del
+> interruptor tienen la forma que esperan los componentes. Tailwind lee el paquete con
+> `@source` en `globals.css`. Falta verlo en pantalla en el preview, con y sin la bandera.
+
 ### F5 · Electron con el POS · 4–6 días
 `apps/pos-desktop` completo: main con sesión, configuración, SQLite, impresora, worker de
 cola (apagado), updater; preload con `contextBridge`; renderer con `pos-ui` + `pos-client`.

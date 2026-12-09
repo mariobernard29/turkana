@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Los componentes del POS viven en un paquete aparte: Tailwind tiene que leerlos. */
+@source "../../../packages/pos-ui/src";
 
 /* Brandbook Turkana: lujo moderno, minimalismo, mucho espacio en blanco. */
 @theme {

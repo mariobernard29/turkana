@@ -4,9 +4,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/paginate";
 import { loadOpenSessions } from "@/lib/cash-report";
 import { REGISTER_COOKIE } from "@/lib/pos-register";
-import { PosOpen } from "@/components/pos/pos-open";
-import { PosRegisterPicker, type PickerRegister } from "@/components/pos/pos-register-picker";
-import { PosSale, type PosProduct } from "@/components/pos/pos-sale";
+import { PosOpen } from "@/components/pos";
+import { PosRegisterPicker, type PickerRegister } from "@/components/pos";
+import { PosSale, type PosProduct } from "@/components/pos";
 
 export const dynamic = "force-dynamic";
 

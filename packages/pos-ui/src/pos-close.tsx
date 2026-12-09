@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatStore } from "@/lib/dates";
-import { useRouter } from "next/navigation";
+import { formatStore } from "@turkana/core/dates";
+import { useRouter } from "./plataforma";
 import { X, Loader2, Printer } from "lucide-react";
-import { getSessionTotals, closeSession } from "@/lib/pos-api";
-import { getOpenSessionInfo } from "@/lib/pos-api";
-import { getPrinterStatus, type PrinterStatus } from "@/lib/pos-api";
-import type { OpenSession } from "@/lib/cash-report";
-import { printReceipt } from "@/lib/print-direct";
-import type { ReceiptData } from "@/lib/escpos";
-import { formatMXN, cn } from "@/lib/utils";
-import { expectedPairs, summaryPairs, type CashTotals } from "@/lib/cash";
+import { getSessionTotals, closeSession } from "./api";
+import { getOpenSessionInfo } from "./api";
+import { getPrinterStatus, type PrinterStatus } from "./api";
+import type { OpenSession } from "@turkana/core/cash-report";
+import { printReceipt } from "./print-direct";
+import type { ReceiptData } from "@turkana/core/escpos";
+import { formatMXN, cn } from "@turkana/core/utils";
+import { expectedPairs, summaryPairs, type CashTotals } from "@turkana/core/cash";
 
 export function PosClose({
   sessionId,

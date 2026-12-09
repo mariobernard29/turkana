@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { formatMXN } from "@/lib/utils";
+import { formatMXN } from "@turkana/core/utils";
 
 type V = { variantId: string; sku: string; name: string; priceCents: number };
 

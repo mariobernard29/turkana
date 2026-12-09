@@ -1,7 +1,7 @@
 // Base local (IndexedDB vía Dexie) para el POS offline-first.
 // Guarda el catálogo en caché y la cola (outbox) de ventas hechas sin conexión.
 import Dexie, { type Table } from "dexie";
-import type { PaymentMethod } from "@/lib/payments";
+import type { PaymentMethod } from "@turkana/core/payments";
 
 export type CachedSize = { variantId: string; talla: string; priceCents: number; stock: number; lowThreshold: number };
 export type CachedProduct = {

@@ -1,0 +1,23 @@
+{
+  "name": "@turkana/pos-ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "La interfaz del punto de venta, sin Next: la usan el POS web (Vercel) y el de escritorio (Electron).",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.tsx",
+    "./offline/*": "./src/offline/*.ts",
+    "./api": "./src/api.ts",
+    "./plataforma": "./src/plataforma.tsx",
+    "./print-direct": "./src/print-direct.ts",
+    "./use-online": "./src/use-online.ts"
+  },
+  "dependencies": {
+    "@turkana/core": "*",
+    "dexie": "^4.0.8",
+    "lucide-react": "^0.445.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

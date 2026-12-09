@@ -125,6 +125,10 @@ export const enqueuePrint = (input: Parameters<typeof impresion.enqueuePrint>[0]
 export const getOpenSessionInfo = (sessionId: string) =>
   POS_RPC ? cliente.getOpenSessionInfo(sesion(), sessionId) : corte.getOpenSessionInfo(sessionId);
 
+// ── Qué caja es este equipo (siempre server action: escriben la cookie) ────
+export const selectRegister = (registerId: string) => acciones.selectRegister(registerId);
+export const forgetRegister = () => acciones.forgetRegister();
+
 // ── Checador (Edge Function `attendance`) ───────────────────────────────────
 export const punch = (input: Parameters<typeof asistencia.punch>[0]) =>
   POS_RPC ? cliente.punch(sesion(), cajaDelEquipo(), input) : asistencia.punch(input);

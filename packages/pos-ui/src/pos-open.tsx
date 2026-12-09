@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "./plataforma";
 import { Loader2 } from "lucide-react";
-import { forgetRegister } from "@/app/pos/actions";
-import { openSession } from "@/lib/pos-api";
-import { getDeviceId, deviceLabel, detectPlatform, setRegisterId } from "@/lib/offline/device";
+import { forgetRegister } from "./api";
+import { openSession } from "./api";
+import { getDeviceId, deviceLabel, detectPlatform, setRegisterId } from "./offline/device";
 
 // Si tras abrir el turno la pantalla no cambia en este tiempo, se recarga
 // entera. El turno YA quedó abierto en la base: lo único que falta es que el

@@ -5,14 +5,14 @@
 // completar el cuarto). El servidor decide si es entrada o salida.
 // Nunca se muestra si llegó tarde o temprano: eso sólo va en los reportes.
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "./plataforma";
 import { ArrowLeft, Delete, Loader2, LogIn, LogOut, WifiOff } from "lucide-react";
-import { punch, type PunchResult } from "@/lib/pos-api";
-import { getDeviceId } from "@/lib/offline/device";
-import { STORE_TZ } from "@/lib/dates";
-import { formatMinutes } from "@/lib/attendance";
-import { useOnline } from "@/components/pos/use-online";
-import { cn } from "@/lib/utils";
+import { punch, type PunchResult } from "./api";
+import { getDeviceId } from "./offline/device";
+import { STORE_TZ } from "@turkana/core/dates";
+import { formatMinutes } from "@turkana/core/attendance";
+import { useOnline } from "./use-online";
+import { cn } from "@turkana/core/utils";
 
 const RESULT_MS = 4500;
 

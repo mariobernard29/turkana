@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "./plataforma";
 import { Loader2, Monitor, Tablet } from "lucide-react";
-import { selectRegister } from "@/app/pos/actions";
-import { setRegisterId } from "@/lib/offline/device";
+import { selectRegister } from "./api";
+import { setRegisterId } from "./offline/device";
 
 // Igual que en la apertura de caja: si la pantalla no avanza sola, se recarga.
 const ESPERA_ANTES_DE_RECARGAR = 6000;

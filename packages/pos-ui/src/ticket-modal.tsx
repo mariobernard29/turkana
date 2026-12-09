@@ -1,11 +1,11 @@
 "use client";
 
 import { Check, Printer } from "lucide-react";
-import type { SaleResult } from "@/app/pos/actions";
-import { formatMXN } from "@/lib/utils";
-import { printReceipt } from "@/lib/print-direct";
-import type { ReceiptData } from "@/lib/escpos";
-import { methodLabel } from "@/lib/payments";
+import type { SaleResult } from "./api";
+import { formatMXN } from "@turkana/core/utils";
+import { printReceipt } from "./print-direct";
+import type { ReceiptData } from "@turkana/core/escpos";
+import { methodLabel } from "@turkana/core/payments";
 
 export function TicketModal({
   ticket,

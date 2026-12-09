@@ -3,12 +3,12 @@
 // Apartar las piezas del carrito: reserva el inventario y cobra el anticipo.
 import { useState } from "react";
 import { Loader2, Trash2 } from "lucide-react";
-import { createLayawayFromCart } from "@/lib/pos-api";
-import { CustomerSearch } from "@/components/pos/customer-search";
-import type { PosCustomer } from "@/lib/pos-api";
-import { printReceipt } from "@/lib/print-direct";
-import { POS_METHODS } from "@/lib/payments";
-import { formatMXN } from "@/lib/utils";
+import { createLayawayFromCart } from "./api";
+import { CustomerSearch } from "./customer-search";
+import type { PosCustomer } from "./api";
+import { printReceipt } from "./print-direct";
+import { POS_METHODS } from "@turkana/core/payments";
+import { formatMXN } from "@turkana/core/utils";
 
 type Method = "cash" | "debit" | "credit_card" | "amex" | "transfer";
 
