@@ -1,0 +1,38 @@
+-- 0040 · Quitarle a PUBLIC las tres funciones de guarda
+--
+-- ESTO NO ES UN HUECO; es cerrar la puerta que la 0039 dejó entreabierta por
+-- quedarse a medio camino, y dejar el ACL diciendo lo que el comentario dice.
+--
+-- La 0039 les quitó `execute` a `anon` y a `authenticated`, y no alcanzó: una
+-- función nueva nace con `execute` otorgado a PUBLIC, y por ahí `anon` y
+-- `authenticated` siguen llegando. Es la MISMA lección que la 0039 sacó al
+-- revés —ahí fue un `revoke` a PUBLIC que no tocaba las concesiones nominales—,
+-- así que para cerrar una función hay que quitarle las dos cosas:
+--
+--   revoke all on function ... from public, anon, authenticated;
+--
+-- Se puede comprobar de un golpe leyendo el ACL, que es más claro que
+-- `has_function_privilege` porque muestra de dónde viene cada permiso. El `=X`
+-- suelto del principio es PUBLIC:
+--
+--   select proname, array_to_string(proacl, ' | ')
+--     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--    where n.nspname = 'public' and p.prosecdef;
+--
+-- Un ACL cerrado se ve así: `postgres=X/postgres | service_role=X/postgres`.
+--
+-- Por qué no es un hueco: estas tres sólo sirven como trigger. Llamadas a mano
+-- revientan con «can only be called as a trigger» antes de tocar nada, y no
+-- reciben argumentos. Las funciones de trigger que ya había en el proyecto
+-- (`audit_trigger`, `handle_new_customer`, `rls_auto_enable`) están en el mismo
+-- estado y por la misma razón.
+--
+-- Lo que NO hay que "arreglar" de ese listado: `has_permission(text)`. Sale
+-- otorgada a `anon` y a `authenticated` a propósito. Las políticas de RLS la
+-- llaman, y una política se evalúa con el rol de quien consulta: quitarle el
+-- `execute` a `authenticated` tumbaría todas las políticas que la usan, o sea
+-- el catálogo, la caja y el inventario completos. Además no filtra nada: lee el
+-- claim de quien llama, así que a `anon` le contesta falso.
+revoke all on function public.guarda_movimiento_de_caja() from public;
+revoke all on function public.guarda_resguardo()          from public;
+revoke all on function public.guarda_gasto()              from public;
