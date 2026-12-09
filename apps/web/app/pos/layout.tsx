@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { REGISTER_COOKIE } from "@/lib/pos-register";
 import { logout } from "@/app/login/actions";
-import { PosBootstrap } from "@/components/pos/pos-bootstrap";
+import { PosBootstrap } from "@/components/pos";
 
 export const metadata = { title: "Turkana POS" };
 

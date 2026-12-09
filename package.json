@@ -1,0 +1,15 @@
+{
+  "name": "turkana-sistema",
+  "version": "0.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w turkana-web",
+    "build": "npm run build -w turkana-web",
+    "lint": "npm run lint -w turkana-web",
+    "types": "supabase gen types typescript --linked > packages/core/src/database.types.ts"
+  }
+}

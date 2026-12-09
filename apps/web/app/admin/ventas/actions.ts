@@ -265,7 +265,8 @@ export async function updateSalePayments(
   if (previous.some((p) => ["rewards", "credit", "layaway"].includes(p.method))) {
     return { ok: false, error: "Esta venta usó Rewards, fiado o apartado: no se puede reasignar desde aquí" };
   }
-  if (!order.cash_session_id || !(await sessionIsOpen(db, order.cash_session_id))) {
+  const sessionId = order.cash_session_id;
+  if (!sessionId || !(await sessionIsOpen(db, sessionId))) {
     return { ok: false, error: "El corte de ese turno ya se cerró: cambiar los métodos lo descuadraría" };
   }
 
@@ -277,9 +278,9 @@ export async function updateSalePayments(
   if (payErr) return { ok: false, error: payErr.message };
 
   await db.from("cash_movements").delete()
-    .eq("session_id", order.cash_session_id).eq("reference_id", order.id).eq("type", "sale");
+    .eq("session_id", sessionId).eq("reference_id", order.id).eq("type", "sale");
   const { error: movErr } = await db.from("cash_movements").insert(clean.map((s) => ({
-    session_id: order.cash_session_id, type: "sale", method: s.method, amount_cents: s.amountCents,
+    session_id: sessionId, type: "sale", method: s.method, amount_cents: s.amountCents,
     reference_id: order.id, reference_type: "order", created_by: staff.id,
     notes: `Formas de pago corregidas por ${staff.fullName}`,
   })));

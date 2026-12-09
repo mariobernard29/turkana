@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
 import { getShippingSettings } from "@/lib/settings";
 import { MAIN_LOCATION_KEY } from "@/lib/inventory";
+import type { TablesInsert } from "@turkana/core/database.types";
 
 const TAX_RATE = 0.16;
 
@@ -72,7 +73,7 @@ export async function startCheckout(
 
   // ── Construir partidas + validar (precios con IVA incluido) ────────────────
   let goods = 0;
-  const orderItems: Record<string, unknown>[] = [];
+  const orderItems: Omit<TablesInsert<"order_items">, "order_id">[] = [];
   const lineItems: { quantity: number; price_data: { currency: string; unit_amount: number; product_data: { name: string } } }[] = [];
 
   for (const item of input.items) {

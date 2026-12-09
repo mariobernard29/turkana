@@ -6,8 +6,14 @@
 // servidor y el navegador imprimen exactamente el mismo logo y en runtime no
 // hace falta ninguna dependencia.
 //
-// Uso:  node scripts/gen-logo-raster.mjs
+// Uso:  node apps/web/scripts/gen-logo-raster.mjs   (desde cualquier carpeta)
 // (sharp ya viene con Next.js; sólo se usa en este script, nunca en runtime)
+//
+// OJO con dónde escribe: el script vive aquí porque el PNG de origen y `sharp`
+// son de apps/web, pero el módulo que genera vive en packages/core, que es
+// desde donde lo leen el escpos del ticket y el PDF. Escribir en
+// apps/web/lib/logo-raster.ts —donde escribía antes del monorepo— aplastaría el
+// reexport y dejaría el logo del ticket congelado en el anterior.
 import sharp from "sharp";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,7 +21,7 @@ import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = join(here, "..", "public", "turkana-logo.png");
-const OUT = join(here, "..", "lib", "logo-raster.ts");
+const OUT = join(here, "..", "..", "..", "packages", "core", "src", "logo-raster.ts");
 
 // 512 puntos ≈ 64 mm en papel de 80 mm (el cabezal admite 576 como máximo).
 const DOTS = 512;
@@ -48,9 +54,9 @@ writeFileSync(
   OUT,
   `// GENERADO por scripts/gen-logo-raster.mjs — no editar a mano.
 // Logo de ${width}×${height} puntos empaquetado a 1bpp para \`GS v 0\`.
-// Para regenerarlo tras cambiar public/turkana-logo.png:
-//   node scripts/gen-logo-raster.mjs
-import type { RasterLogo } from "@/lib/receipt-layout";
+// Para regenerarlo tras cambiar apps/web/public/turkana-logo.png:
+//   node apps/web/scripts/gen-logo-raster.mjs
+import type { RasterLogo } from "./receipt-layout";
 
 const WIDTH_BYTES = ${widthBytes};
 const HEIGHT = ${height};

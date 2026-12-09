@@ -9,6 +9,7 @@ import ExcelJS from "exceljs";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/slug";
+import type { TablesUpdate } from "@turkana/core/database.types";
 import { MAIN_LOCATION_KEY } from "@/lib/inventory";
 import {
   PRODUCT_COLUMNS, PRODUCT_LEVEL_KEYS, CREATE_DEFAULTS, EXAMPLE_ROWS,
@@ -475,13 +476,14 @@ export async function importProductsChunk(
     const cur = existentes.get(g.slug);
     if (!cur || nuevos.includes(g)) { if (cur) tocados.add(g.slug); continue; }
     const campos = productFieldsOf(g);
-    const diff: Record<string, unknown> = {};
+    const diff: TablesUpdate<"products"> = {};
     for (const [k, v] of Object.entries(campos)) {
       const before = cur[k];
       const same = Array.isArray(v)
         ? JSON.stringify([...((before as string[]) ?? [])].sort()) === JSON.stringify([...v].sort())
         : (before ?? null) === (v ?? null);
-      if (!same) diff[k] = v;
+      // El recorrido es por nombre de columna, así que la escritura va sin tipar.
+      if (!same) (diff as Record<string, unknown>)[k] = v;
     }
     // La liga sólo cambia si escribieron un slug distinto a propósito.
     if (g.head.slug && g.head.slug !== cur.slug) diff.slug = g.head.slug;
@@ -526,7 +528,7 @@ export async function importProductsChunk(
       }
 
       variantePorSku.set(row.sku, match);
-      const vdiff: Record<string, unknown> = {};
+      const vdiff: TablesUpdate<"product_variants"> = {};
       if (match.price_cents !== priceCents) vdiff.price_cents = priceCents;
       if (match.sku !== row.sku) vdiff.sku = row.sku;
       if ((match.attributes?.talla ?? "") !== talla) vdiff.attributes = talla ? { talla } : {};

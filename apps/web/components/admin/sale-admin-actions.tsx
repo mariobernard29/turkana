@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Ban, CreditCard } from "lucide-react";
 import { cancelSale, updateSalePayments } from "@/app/admin/ventas/actions";
-import { PaymentCalculator } from "@/components/pos/payment-calculator";
+import { PaymentCalculator } from "@/components/pos";
 import { methodLabel } from "@/lib/payments";
 import { formatMXN, cn } from "@/lib/utils";
 

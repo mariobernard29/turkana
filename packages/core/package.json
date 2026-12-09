@@ -1,0 +1,19 @@
+{
+  "name": "@turkana/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Lógica compartida entre la tienda en línea (Vercel), la caja del iPad y el punto de venta de escritorio (Electron).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^2.5.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.5"
+  }
+}

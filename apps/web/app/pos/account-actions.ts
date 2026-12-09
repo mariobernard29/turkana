@@ -3,10 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { businessDayKey, formatStoreDate } from "@/lib/dates";
+import { loadAccountsData, type AccountsData } from "@turkana/core/pos-accounts";
 import { buildLineItems } from "@/lib/sale-items";
-import { money, type ReceiptData } from "@/lib/escpos";
-import { methodLabel } from "@/lib/payments";
+import type { ReceiptData } from "@/lib/escpos";
+import {
+  comprobanteAbonoApartado, comprobanteAbonoCredito, comprobanteApartado, comprobanteEntrega,
+} from "@turkana/core/pos-comprobantes";
+
+export type { AccountsData };
 
 type DB = ReturnType<typeof createAdminClient>;
 type Method = "cash" | "debit" | "credit_card" | "amex" | "transfer";
@@ -110,54 +114,16 @@ export async function createLayawayFromCart(input: {
   const { data: cust } = await db
     .from("customers").select("full_name, phone").eq("id", input.customerId).maybeSingle();
   const c = cust as { full_name: string; phone: string | null } | null;
-  const customerName = c?.full_name ?? "—";
-  const saldo = total - anticipo;
-  const fecha = formatStoreDate(l.created_at);
-  const vence = input.dueDate ? formatStoreDate(input.dueDate) : "Sin fecha límite";
-  const piezas = built.lines.map((li) => `${li.quantity}× ${li.name}`).join(" · ");
 
   revalidatePath("/pos");
   return {
     ok: true,
     layawayId,
-    comprobante: {
-      // Comprobante del cliente + talón que se corta y se pega a la pieza.
-      docType: "apartado",
-      orderNumber: folio,
-      attendedBy: staff.fullName,
-      dateIso: l.created_at,
-      items: built.lines.map((li) => ({ name: li.name, quantity: li.quantity, total_cents: li.totalCents })),
-      subtotal: 0, tax: 0,
-      total: saldo, // el cuadro grande muestra el SALDO que queda por pagar
-      payments: anticipo > 0 ? [{ method: input.method, amount_cents: anticipo }] : [],
-      meta: [
-        { label: "Cliente", value: customerName },
-        ...(c?.phone ? [{ label: "Teléfono", value: c.phone }] : []),
-        { label: "Vence", value: vence },
-      ],
-      sections: [{
-        title: "Estado del apartado",
-        rows: [
-          { label: "Total del apartado", value: money(total) },
-          { label: "Anticipo recibido", value: money(anticipo) },
-          { label: "Saldo pendiente", value: money(saldo), strong: true },
-        ],
-      }],
-      stub: {
-        title: "APARTADO",
-        subtitle: "NO VENDER",
-        rows: [
-          { label: "Folio", value: folio, strong: true },
-          { label: "Cliente", value: customerName },
-          ...(c?.phone ? [{ label: "Teléfono", value: c.phone }] : []),
-          { label: "Apartado el", value: fecha },
-          { label: "Vence", value: vence },
-          { label: "Saldo", value: money(saldo) },
-          { label: "Atendió", value: staff.fullName },
-          { label: piezas },
-        ],
-      },
-    },
+    comprobante: comprobanteApartado({
+      folio, createdAt: l.created_at, total, anticipo, method: input.method, dueDate: input.dueDate,
+      lines: built.lines.map((li) => ({ name: li.name, quantity: li.quantity, total_cents: li.totalCents })),
+      customerName: c?.full_name ?? "—", customerPhone: c?.phone, attendedBy: staff.fullName,
+    }),
   };
 }
 
@@ -201,23 +167,12 @@ export async function addLayawayPayment(input: {
     ok: true,
     appliedCents,
     remainingCents: remaining,
-    comprobante: {
-      docType: "abono",
-      orderNumber: l?.folio ?? `AP-${input.layawayId.slice(0, 8).toUpperCase()}`,
+    comprobante: comprobanteAbonoApartado({
+      folio: l?.folio ?? `AP-${input.layawayId.slice(0, 8).toUpperCase()}`,
+      applied: appliedCents, method: input.method, customerName,
+      total: l?.total_cents ?? 0, paid: l?.paid_cents ?? 0, remaining, dueDate: l?.due_date,
       attendedBy: staff.fullName,
-      items: [{ name: `Abono de apartado · ${customerName}`, quantity: 1, total_cents: appliedCents }],
-      subtotal: 0, tax: 0, total: appliedCents, method: input.method,
-      meta: [{ label: "Cliente", value: customerName }],
-      sections: [{
-        title: "Estado del apartado",
-        rows: [
-          { label: "Total", value: money(l?.total_cents ?? 0) },
-          { label: "Abonado", value: money(l?.paid_cents ?? 0) },
-          { label: "Saldo pendiente", value: money(remaining), strong: true },
-          ...(l?.due_date ? [{ label: "Vence", value: l.due_date }] : []),
-        ],
-      }],
-    },
+    }),
   };
 }
 
@@ -279,15 +234,10 @@ export async function convertLayaway(input: {
   revalidatePath("/pos");
   return {
     ok: true,
-    comprobante: {
-      docType: "sale",
-      orderNumber: o.order_number,
-      attendedBy: staff.fullName,
-      items: lines.map((it) => ({ name: it.name, quantity: it.quantity, total_cents: it.total_cents })),
-      subtotal: base, tax, total,
-      payments: [{ method: "layaway", amount_cents: total }],
-      sections: [{ title: "Apartado", rows: [{ label: `Liquidado en abonos previos (${methodLabel("layaway")})` }] }],
-    },
+    comprobante: comprobanteEntrega({
+      orderNumber: o.order_number, subtotal: base, tax, total, attendedBy: staff.fullName,
+      lines: lines.map((it) => ({ name: it.name, quantity: it.quantity, total_cents: it.total_cents })),
+    }),
   };
 }
 
@@ -347,77 +297,16 @@ export async function addCreditPayment(input: {
     ok: true,
     appliedCents,
     remainingCents: a?.balance_cents ?? 0,
-    comprobante: {
-      docType: "abono",
-      orderNumber: `CREDITO ${input.accountId.slice(0, 8)}`,
-      attendedBy: staff.fullName,
-      items: [{ name: `Abono a crédito · ${customerName}`, quantity: 1, total_cents: appliedCents }],
-      subtotal: 0, tax: 0, total: appliedCents, method: input.method,
-      meta: [{ label: "Cliente", value: customerName }],
-      sections: [{
-        title: "Estado de la cuenta",
-        rows: [
-          { label: "Límite", value: money(a?.limit_cents ?? 0) },
-          { label: "Saldo por cobrar", value: money(a?.balance_cents ?? 0), strong: true },
-        ],
-      }],
-    },
+    comprobante: comprobanteAbonoCredito({
+      accountId: input.accountId, applied: appliedCents, method: input.method, customerName,
+      limit: a?.limit_cents ?? 0, balance: a?.balance_cents ?? 0, attendedBy: staff.fullName,
+    }),
   };
 }
 
 // ── Carga de datos para el panel ─────────────────────────────────────────────
-export type AccountsData = {
-  layaways: { id: string; folio: string; customer: string; items: string; total: number; paid: number; dueDate: string | null }[];
-  credits: { id: string; customer: string; limit: number; balance: number; overdue: boolean }[];
-};
-
-// `q` filtra por cliente o por folio del apartado (el panel llegaba a traer TODO).
+// Vive en @turkana/core/pos-accounts, compartida con pos-client.
 export async function getAccountsData(q?: string): Promise<AccountsData> {
   await requireStaff();
-  const db = createAdminClient();
-  const today = businessDayKey();
-  const term = (q ?? "").trim();
-  // Un folio (AP-000123 o "123") no debe filtrar la lista de créditos, que no tiene.
-  const looksLikeFolio = /^(ap-?)?\d+$/i.test(term);
-
-  let layQ = db
-    .from("layaways")
-    .select("id, folio, total_cents, paid_cents, due_date, customers!inner(full_name), layaway_items(name, quantity)")
-    .eq("status", "active").order("created_at", { ascending: false }).limit(50);
-  let accQ = db
-    .from("credit_accounts")
-    .select("id, limit_cents, balance_cents, status, customers!inner(full_name), credit_transactions(type, due_date)")
-    .order("created_at", { ascending: false }).limit(50);
-  if (term) {
-    layQ = looksLikeFolio
-      ? layQ.ilike("folio", `%${term.replace(/^ap-?/i, "")}%`)
-      : layQ.ilike("customers.full_name", `%${term}%`);
-    accQ = accQ.ilike("customers.full_name", `%${term}%`);
-  }
-  const [{ data: lays }, { data: accs }] = await Promise.all([layQ, accQ]);
-
-  const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? v[0] ?? null : v);
-
-  const layaways = ((lays as unknown as {
-    id: string; folio: string | null; total_cents: number; paid_cents: number; due_date: string | null;
-    customers: { full_name: string } | { full_name: string }[] | null;
-    layaway_items: { name: string; quantity: number }[] | null;
-  }[]) ?? []).map((l) => ({
-    id: l.id,
-    folio: l.folio ?? `AP-${l.id.slice(0, 8).toUpperCase()}`,
-    customer: one(l.customers)?.full_name ?? "—",
-    items: (l.layaway_items ?? []).map((it) => `${it.quantity}× ${it.name}`).join(" · ") || "Apartado",
-    total: l.total_cents, paid: l.paid_cents, dueDate: l.due_date,
-  }));
-
-  const credits = ((accs as unknown as {
-    id: string; limit_cents: number; balance_cents: number; status: string;
-    customers: { full_name: string } | { full_name: string }[] | null;
-    credit_transactions: { type: string; due_date: string | null }[] | null;
-  }[]) ?? []).map((a) => {
-    const overdue = (a.credit_transactions ?? []).some((t) => t.type === "charge" && t.due_date && t.due_date < today) && a.balance_cents > 0;
-    return { id: a.id, customer: one(a.customers)?.full_name ?? "—", limit: a.limit_cents, balance: a.balance_cents, overdue };
-  });
-
-  return { layaways, credits };
+  return loadAccountsData(createAdminClient(), q);
 }

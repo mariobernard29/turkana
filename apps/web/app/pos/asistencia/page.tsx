@@ -1,5 +1,5 @@
 import { requireStaff } from "@/lib/auth";
-import { AttendanceKiosk } from "@/components/pos/attendance-kiosk";
+import { AttendanceKiosk } from "@/components/pos";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Asistencia · Turkana POS" };

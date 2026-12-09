@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2, Trash2, Mail, Check } from "lucide-react";
 import { createCoupon, deleteCoupon, toggleCoupon, sendCouponToMembers } from "@/app/admin/rewards/actions";
-import { VariantSearch } from "@/components/pos/variant-search";
+import { VariantSearch } from "@/components/pos";
 import { formatMXN, cn } from "@/lib/utils";
 
 type Coupon = {

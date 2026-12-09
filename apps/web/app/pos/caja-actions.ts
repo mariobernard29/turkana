@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { DocType } from "@/lib/escpos";
 import type { CashTotals } from "@/lib/cash";
 import { loadSessionTotals } from "@/lib/cash-report";
+import { comprobanteCambio } from "@turkana/core/pos-comprobantes";
 
 type DB = ReturnType<typeof createAdminClient>;
 type Method = "cash" | "debit" | "credit_card" | "amex" | "transfer";
@@ -223,7 +224,9 @@ export async function registerExchange(input: {
   if (!loc) return { ok: false, error: "Almacén tienda no configurado" };
 
   // Salida de la pieza nueva (valida stock).
-  const { error: decErr } = await db.rpc("decrement_stock", { p_variant: input.newVariantId, p_location_key: "tienda", p_qty: input.qty, p_ref_type: "exchange", p_ref_id: null });
+  // p_ref_id va NULL porque un cambio no cuelga de ninguna orden; el generador lo
+  // emite no-nulo porque Postgres no expresa nulabilidad en los parámetros.
+  const { error: decErr } = await db.rpc("decrement_stock", { p_variant: input.newVariantId, p_location_key: "tienda", p_qty: input.qty, p_ref_type: "exchange", p_ref_id: null as unknown as string });
   if (decErr) return { ok: false, error: `Sin stock de la pieza nueva` };
 
   // Reingreso de la pieza devuelta.
@@ -244,10 +247,6 @@ export async function registerExchange(input: {
   revalidatePath("/pos");
   return {
     ok: true, difference,
-    comprobante: {
-      orderNumber: "CAMBIO", docType: "cambio", attendedBy: staff.fullName,
-      items: [{ name: difference >= 0 ? "Diferencia a cobrar" : "Diferencia a reembolsar", quantity: 1, total_cents: Math.abs(difference) }],
-      subtotal: Math.abs(difference), tax: 0, total: Math.abs(difference), method: input.method,
-    },
+    comprobante: comprobanteCambio(difference, input.method, staff.fullName),
   };
 }

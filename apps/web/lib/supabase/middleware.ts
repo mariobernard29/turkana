@@ -1,7 +1,7 @@
 // Refresca la sesión de Supabase en cada request (mantiene cookies al día).
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "./database.types";
+import type { Database } from "@turkana/core/database.types";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
