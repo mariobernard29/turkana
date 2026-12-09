@@ -46,3 +46,8 @@ pnpm-debug.log*
 
 # Respaldos locales del catálogo (datos del negocio)
 respaldos/
+
+# Notas internas: nunca al repositorio. Este repo es PÚBLICO.
+# Aquí van los informes que describen huecos de seguridad sin tapar,
+# credenciales, datos fiscales o cualquier cosa que no deba publicarse.
+docs/privado/
