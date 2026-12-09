@@ -368,8 +368,8 @@ siguiente. Cada fase es un cambio desplegable y reversible.
 > - Caja de un día (venta, abrir turno, resguardo, gasto/ingreso, precorte, corte): migración
 >   `0042`, **aplicada** y probada 12/12.
 > - Apartados (crear, abonar, entregar), fiado (abrir cuenta, abonar), cambios y los avisos
->   de la cola sin conexión: migración `0043`, probada con rollback en producción, **sin
->   aplicar todavía**. De paso arregla tres cosas de hoy: un apartado cuyo anticipo falla ya
+>   de la cola sin conexión: migración `0043`, **aplicada** (cuerpos verificados contra el
+>   archivo) y probada 15/15 contra lo aplicado. De paso arregla tres cosas de hoy: un apartado cuyo anticipo falla ya
 >   no deja el apartado ni la reserva; un cambio sin existencias ya no reingresa la pieza
 >   devuelta; no se abre una segunda cuenta de fiado activa para la misma clienta.
 > - Clientes, impresión, panel de cuentas y la pantalla de corte no necesitan función: la
