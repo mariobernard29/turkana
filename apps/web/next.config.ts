@@ -5,6 +5,9 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   : undefined;
 
 const nextConfig: NextConfig = {
+  // @turkana/core se consume en TypeScript fuente, sin paso de compilación: lo
+  // transpila Next aquí y Vite en el punto de venta de escritorio.
+  transpilePackages: ["@turkana/core"],
   images: {
     // Calidades permitidas (Next 16 las restringe). 90 = más nítido para el hero.
     qualities: [75, 85, 90, 100],
