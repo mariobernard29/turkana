@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Delete, Loader2, LogIn, LogOut, WifiOff } from "lucide-react";
-import { punch, type PunchResult } from "@/app/pos/attendance-actions";
+import { punch, type PunchResult } from "@/lib/pos-api";
 import { getDeviceId } from "@/lib/offline/device";
 import { STORE_TZ } from "@/lib/dates";
 import { formatMinutes } from "@/lib/attendance";

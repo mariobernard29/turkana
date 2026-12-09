@@ -15,16 +15,16 @@
 // cambios y avisos de la cola sin conexión) tienen que estar aplicadas. Sin
 // ellas esas llamadas responderían "función no encontrada".
 //
-// Lo único que todavía NO cambia de camino con la bandera es el checador de
-// asistencia: su función `attendance` existe, pero falta comprobar que el PIN
-// que guardó Node lo verifica igual Deno. Hasta entonces sigue por su server
-// action (y la devolución sin cambio, `registerReturn`, que la pantalla no usa).
+// Con la bandera cambia de camino todo el POS, el checador incluido. Lo único que
+// sigue siempre por server action es elegir y olvidar caja: escriben la cookie
+// que lee el servidor al armar /pos.
 import * as acciones from "@/app/pos/actions";
 import * as caja from "@/app/pos/caja-actions";
 import * as cuentas from "@/app/pos/account-actions";
 import * as clientes from "@/app/pos/customer-actions";
 import * as impresion from "@/app/pos/print-actions";
 import * as corte from "@/app/pos/corte-actions";
+import * as asistencia from "@/app/pos/attendance-actions";
 import * as cliente from "@turkana/core/pos-client";
 import { createClient } from "@/lib/supabase/client";
 import { getRegisterId } from "@/lib/offline/device";
@@ -42,6 +42,7 @@ const sesion = (): Sesion => (db ??= createClient() as unknown as Sesion);
 
 export type { SaleResult, CajaInfo, Comprobante, AbonoResult, SyncOp, SyncResult } from "@turkana/core/pos-client";
 export type { AccountsData } from "@turkana/core/pos-accounts";
+export type { PunchResult } from "@turkana/core/pos-client";
 export type { PosCustomer } from "@turkana/core/pos-customers";
 export type { PrinterStatus, EnqueueResult } from "@turkana/core/print-queue";
 
@@ -123,3 +124,7 @@ export const enqueuePrint = (input: Parameters<typeof impresion.enqueuePrint>[0]
 // ── Pantalla de corte (sólo lecturas) ───────────────────────────────────────
 export const getOpenSessionInfo = (sessionId: string) =>
   POS_RPC ? cliente.getOpenSessionInfo(sesion(), sessionId) : corte.getOpenSessionInfo(sessionId);
+
+// ── Checador (Edge Function `attendance`) ───────────────────────────────────
+export const punch = (input: Parameters<typeof asistencia.punch>[0]) =>
+  POS_RPC ? cliente.punch(sesion(), cajaDelEquipo(), input) : asistencia.punch(input);

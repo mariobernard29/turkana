@@ -574,3 +574,35 @@ export async function getOpenSessionInfo(db: DB, sessionId: string): Promise<Ope
   const all = await loadOpenSessions(db);
   return all.find((s) => s.id === sessionId) ?? null;
 }
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Checador de asistencia
+// ═════════════════════════════════════════════════════════════════════════════
+// El PIN se verifica en la Edge Function `attendance` (scrypt, con la llave de
+// servicio; `attendance_*` no tiene políticas a propósito). Verificado el 9 dic
+// 2026 que su scrypt da lo mismo que el de Node, así que los PIN guardados sirven.
+// La respuesta tiene la misma forma que la de la server action.
+export type PunchResult =
+  | { ok: true; kind: "in" | "out"; name: string; at: string; workedMin?: number }
+  | { ok: false; error: string };
+
+export async function punch(
+  db: DB,
+  registerId: string | null,
+  input: { code: string; pin: string; deviceId?: string },
+): Promise<PunchResult> {
+  const { data, error } = await db.functions.invoke("attendance", {
+    body: { op: "punch", code: input.code, pin: input.pin, deviceId: input.deviceId || null, registerId },
+  });
+  if (!error) return data as PunchResult;
+
+  // Contestó la función con un error (403, 500): su cuerpo trae el mensaje.
+  const respuesta = (error as { context?: Response }).context;
+  if (respuesta && typeof respuesta.json === "function") {
+    const cuerpo = await respuesta.json().catch(() => null) as PunchResult | null;
+    if (cuerpo && cuerpo.ok === false) return cuerpo;
+    return { ok: false, error: "No se pudo registrar. Inténtalo de nuevo." };
+  }
+  // No hubo respuesta: se cayó la red. Igual que una server action, se lanza.
+  throw new Error(`Sin conexión con el checador: ${error.message}`);
+}

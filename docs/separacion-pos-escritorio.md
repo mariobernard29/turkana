@@ -364,7 +364,7 @@ siguiente. Cada fase es un cambio desplegable y reversible.
 
 ### F3 · `pos-client` y el POS web sin `service_role` · 2–3 días
 
-> **Avance (9 dic 2026):** todo el POS pasa por `NEXT_PUBLIC_POS_RPC` salvo el checador.
+> **Avance (9 dic 2026):** todo el POS pasa por `NEXT_PUBLIC_POS_RPC`, checador incluido.
 > - Caja de un día (venta, abrir turno, resguardo, gasto/ingreso, precorte, corte): migración
 >   `0042`, **aplicada** y probada 12/12.
 > - Apartados (crear, abonar, entregar), fiado (abrir cuenta, abonar), cambios y los avisos
@@ -376,9 +376,12 @@ siguiente. Cada fase es un cambio desplegable y reversible.
 >   RLS ya deja al personal (comprobado como cajera). Su lógica se movió a `packages/core`
 >   (`pos-customers`, `print-queue`, `pos-accounts`, `pos-comprobantes`) y la usan los dos
 >   caminos.
-> - Falta: el checador (`attendance`) hasta comprobar que Deno verifica los PIN que guardó
->   Node; elegir/olvidar caja (escriben la cookie que lee el servidor, se quedan así hasta
->   `/caja` estática).
+> - Checador: por la Edge Function `attendance`. Comprobado en producción que el scrypt de
+>   Deno da lo mismo que el de Node (vector del RFC 7914 y un PIN con sal fija), así que los
+>   PIN guardados sirven sin volver a pedirlos.
+> - Sigue por server action sólo elegir/olvidar caja (escriben la cookie que lee el
+>   servidor; se va con `/pos` a cliente puro en F7).
+> - **Falta para cerrar F3:** el turno real en el iPad con la bandera encendida.
 - `packages/core/src/pos-client.ts` con las firmas de hoy.
 - Bandera `NEXT_PUBLIC_POS_RPC=1`: con ella, los componentes usan `pos-client` (JWT del
   cajero); sin ella, las server actions. Se prueba en preview, luego un día **sólo en el
