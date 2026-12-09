@@ -364,12 +364,21 @@ siguiente. Cada fase es un cambio desplegable y reversible.
 
 ### F3 · `pos-client` y el POS web sin `service_role` · 2–3 días
 
-> **Avance (9 dic 2026):** hecho el flujo de caja de un día —venta, abrir turno, resguardo,
-> gasto/ingreso, precorte y corte— detrás de `NEXT_PUBLIC_POS_RPC`. Las cinco funciones de
-> caja están en la migración `0042` (probada 12/12 en producción sin dejar nada, **sin
-> aplicar todavía**). Siguen por server action: apartados, fiado y abonos, devoluciones y
-> cambios, clientes, impresión, asistencia y la cola sin conexión (sus avisos al gerente
-> escriben `notifications`, que la cajera no puede escribir).
+> **Avance (9 dic 2026):** todo el POS pasa por `NEXT_PUBLIC_POS_RPC` salvo el checador.
+> - Caja de un día (venta, abrir turno, resguardo, gasto/ingreso, precorte, corte): migración
+>   `0042`, **aplicada** y probada 12/12.
+> - Apartados (crear, abonar, entregar), fiado (abrir cuenta, abonar), cambios y los avisos
+>   de la cola sin conexión: migración `0043`, probada con rollback en producción, **sin
+>   aplicar todavía**. De paso arregla tres cosas de hoy: un apartado cuyo anticipo falla ya
+>   no deja el apartado ni la reserva; un cambio sin existencias ya no reingresa la pieza
+>   devuelta; no se abre una segunda cuenta de fiado activa para la misma clienta.
+> - Clientes, impresión, panel de cuentas y la pantalla de corte no necesitan función: la
+>   RLS ya deja al personal (comprobado como cajera). Su lógica se movió a `packages/core`
+>   (`pos-customers`, `print-queue`, `pos-accounts`, `pos-comprobantes`) y la usan los dos
+>   caminos.
+> - Falta: el checador (`attendance`) hasta comprobar que Deno verifica los PIN que guardó
+>   Node; elegir/olvidar caja (escriben la cookie que lee el servidor, se quedan así hasta
+>   `/caja` estática).
 - `packages/core/src/pos-client.ts` con las firmas de hoy.
 - Bandera `NEXT_PUBLIC_POS_RPC=1`: con ella, los componentes usan `pos-client` (JWT del
   cajero); sin ella, las server actions. Se prueba en preview, luego un día **sólo en el

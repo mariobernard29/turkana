@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { DocType } from "@/lib/escpos";
 import type { CashTotals } from "@/lib/cash";
 import { loadSessionTotals } from "@/lib/cash-report";
+import { comprobanteCambio } from "@turkana/core/pos-comprobantes";
 
 type DB = ReturnType<typeof createAdminClient>;
 type Method = "cash" | "debit" | "credit_card" | "amex" | "transfer";
@@ -246,10 +247,6 @@ export async function registerExchange(input: {
   revalidatePath("/pos");
   return {
     ok: true, difference,
-    comprobante: {
-      orderNumber: "CAMBIO", docType: "cambio", attendedBy: staff.fullName,
-      items: [{ name: difference >= 0 ? "Diferencia a cobrar" : "Diferencia a reembolsar", quantity: 1, total_cents: Math.abs(difference) }],
-      subtotal: Math.abs(difference), tax: 0, total: Math.abs(difference), method: input.method,
-    },
+    comprobante: comprobanteCambio(difference, input.method, staff.fullName),
   };
 }

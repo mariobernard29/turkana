@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Search, Minus, Plus, Trash2, Loader2, AlertTriangle, Calculator, Menu, X } from "lucide-react";
 import type { SaleResult, CreditInput } from "@/app/pos/actions";
 import { chargeSale, getCajaInfo } from "@/lib/pos-api";
-import type { PosCustomer } from "@/app/pos/customer-actions";
+import type { PosCustomer } from "@/lib/pos-api";
 import { CustomerSearch } from "@/components/pos/customer-search";
 import { formatMXN, productImageUrl, cn } from "@/lib/utils";
 import { POS_CARD_BUTTONS, POS_METHODS, type PaymentMethod } from "@/lib/payments";

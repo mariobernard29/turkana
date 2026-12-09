@@ -24,9 +24,15 @@ import type { Database } from "./database.types";
 import type { PaymentMethod } from "./payments";
 import type { CashTotals } from "./cash";
 import type { DocType, ReceiptData } from "./escpos";
-import { loadCashCutReport, loadSessionTotals } from "./cash-report";
+import { loadCashCutReport, loadOpenSessions, loadSessionTotals, type OpenSession } from "./cash-report";
 import { buildCashCutReceipt } from "./cash-receipt";
 import { cashCutEmail, lowStockEmail, piezasQueBajaron, type AdminEmail } from "./admin-emails";
+import {
+  comprobanteAbonoApartado, comprobanteAbonoCredito, comprobanteApartado, comprobanteCambio, comprobanteEntrega,
+} from "./pos-comprobantes";
+import {
+  enqueuePrintJob, printerStatus, type EnqueueInput, type EnqueueResult, type PrinterStatus,
+} from "./print-queue";
 
 type DB = SupabaseClient<Database>;
 
@@ -328,4 +334,243 @@ export async function closeSession(db: DB, input: {
     summary: { expectedCash: r.expected_cash, countedCash: r.counted_cash, difference: r.difference },
     receipt: report ? buildCashCutReceipt(report) : undefined,
   };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Apartados, fiado y cambios (migración 0043). Los comprobantes salen de
+// ./pos-comprobantes, los mismos que arman las server actions.
+// ═════════════════════════════════════════════════════════════════════════════
+type MetodoAbono = "cash" | "debit" | "credit_card" | "amex" | "transfer";
+type Linea = { name: string; quantity: number; total_cents: number };
+
+export type AbonoResult = {
+  ok: boolean;
+  error?: string;
+  appliedCents?: number;
+  remainingCents?: number;
+  comprobante?: ReceiptData;
+};
+
+export async function createLayawayFromCart(db: DB, input: {
+  sessionId: string;
+  customerId: string;
+  items: { variantId: string; qty: number }[];
+  anticipoCents: number;
+  method: MetodoAbono;
+  dueDate?: string;
+}): Promise<{ ok: boolean; error?: string; layawayId?: string; comprobante?: ReceiptData }> {
+  const attendedBy = await nombreDeQuienAtiende(db);
+  const { data, error } = await rpc(db, "pos_layaway_create", {
+    session_id: input.sessionId,
+    customer_id: input.customerId,
+    items: input.items.map((i) => ({ variant_id: i.variantId, qty: i.qty })),
+    anticipo_cents: input.anticipoCents,
+    method: input.method,
+    due_date: input.dueDate || null,
+  });
+  if (error) return { ok: false, error: mensaje(error, "registrar el apartado") };
+
+  const r = data as {
+    layaway_id: string; folio: string; created_at: string; total: number; anticipo: number;
+    lines: Linea[]; customer: { full_name: string; phone: string | null } | null;
+  };
+  return {
+    ok: true,
+    layawayId: r.layaway_id,
+    comprobante: comprobanteApartado({
+      folio: r.folio, createdAt: r.created_at, lines: r.lines, total: r.total, anticipo: r.anticipo,
+      method: input.method, dueDate: input.dueDate, attendedBy,
+      customerName: r.customer?.full_name ?? "—", customerPhone: r.customer?.phone,
+    }),
+  };
+}
+
+export async function addLayawayPayment(db: DB, input: {
+  sessionId: string; layawayId: string; amountCents: number; method: MetodoAbono;
+}): Promise<AbonoResult> {
+  const attendedBy = await nombreDeQuienAtiende(db);
+  const { data, error } = await rpc(db, "pos_layaway_payment", {
+    session_id: input.sessionId, layaway_id: input.layawayId,
+    amount_cents: input.amountCents, method: input.method,
+  });
+  if (error) return { ok: false, error: mensaje(error, "registrar el abono") };
+
+  const r = data as {
+    applied: number; remaining: number; folio: string; total: number; paid: number;
+    due_date: string | null; customer: string;
+  };
+  return {
+    ok: true,
+    appliedCents: r.applied,
+    remainingCents: r.remaining,
+    comprobante: comprobanteAbonoApartado({
+      folio: r.folio, applied: r.applied, method: input.method, customerName: r.customer,
+      total: r.total, paid: r.paid, remaining: r.remaining, dueDate: r.due_date, attendedBy,
+    }),
+  };
+}
+
+export async function convertLayaway(db: DB, input: {
+  sessionId: string; layawayId: string;
+}): Promise<{ ok: boolean; error?: string; comprobante?: ReceiptData }> {
+  const attendedBy = await nombreDeQuienAtiende(db);
+  const { data, error } = await rpc(db, "pos_layaway_convert", {
+    session_id: input.sessionId, layaway_id: input.layawayId,
+  });
+  if (error) return { ok: false, error: mensaje(error, "entregar el apartado") };
+
+  const r = data as { order_number: string; subtotal: number; tax: number; total: number; lines: Linea[] };
+  return {
+    ok: true,
+    comprobante: comprobanteEntrega({
+      orderNumber: r.order_number, lines: r.lines, subtotal: r.subtotal, tax: r.tax, total: r.total, attendedBy,
+    }),
+  };
+}
+
+export async function createCreditAccount(db: DB, input: {
+  customerId: string; limitPesos: number;
+}): Promise<Simple> {
+  const { error } = await rpc(db, "pos_credit_account_create", {
+    customer_id: input.customerId, limit_cents: pesos(input.limitPesos),
+  });
+  if (error) return { ok: false, error: mensaje(error, "abrir la cuenta") };
+  return { ok: true };
+}
+
+export async function addCreditPayment(db: DB, input: {
+  sessionId: string; accountId: string; amountCents: number; method: MetodoAbono;
+}): Promise<AbonoResult> {
+  const attendedBy = await nombreDeQuienAtiende(db);
+  const { data, error } = await rpc(db, "pos_credit_payment", {
+    session_id: input.sessionId, account_id: input.accountId,
+    amount_cents: input.amountCents, method: input.method,
+  });
+  if (error) return { ok: false, error: mensaje(error, "registrar el abono") };
+
+  const r = data as { applied: number; remaining: number; limit: number; customer: string };
+  return {
+    ok: true,
+    appliedCents: r.applied,
+    remainingCents: r.remaining,
+    comprobante: comprobanteAbonoCredito({
+      accountId: input.accountId, applied: r.applied, method: input.method, customerName: r.customer,
+      limit: r.limit, balance: r.remaining, attendedBy,
+    }),
+  };
+}
+
+export async function registerExchange(db: DB, input: {
+  sessionId: string; returnVariantId: string; newVariantId: string; qty: number; reason: string; method: MetodoAbono;
+}): Promise<{ ok: boolean; error?: string; difference?: number; comprobante?: Comprobante }> {
+  const attendedBy = await nombreDeQuienAtiende(db);
+  const { data, error } = await rpc(db, "pos_register_exchange", {
+    session_id: input.sessionId, return_variant_id: input.returnVariantId,
+    new_variant_id: input.newVariantId, qty: input.qty, reason: input.reason, method: input.method,
+  });
+  if (error) return { ok: false, error: mensaje(error, "registrar el cambio") };
+
+  const difference = (data as { difference: number }).difference;
+  return { ok: true, difference, comprobante: comprobanteCambio(difference, input.method, attendedBy) };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Cola de ventas sin conexión
+// ═════════════════════════════════════════════════════════════════════════════
+// La función de la venta hace la idempotencia (sync_queue), el cambio al turno
+// abierto de la misma caja y su propio apuntado. Lo que pasa DESPUÉS de que se
+// deshizo —dejar constancia del conflicto y avisar al gerente— lo hace
+// `pos_sync_aviso`, porque `notifications` no se escribe desde la caja.
+export type SyncOp = {
+  clientOpId: string;
+  sessionId: string;
+  items: { variantId: string; qty: number }[];
+  services?: SaleInput["services"];
+  payments: SaleInput["payments"];
+  customerId?: string;
+  discount?: SaleInput["discount"];
+  createdAtIso: string;
+};
+
+export type SyncResult = {
+  results: { clientOpId: string; status: "synced" | "conflict" | "error"; orderNumber?: string; error?: string }[];
+};
+
+export async function processSyncBatch(db: DB, deviceId: string, ops: SyncOp[]): Promise<SyncResult> {
+  // Si se cae la red a media cola, `mensaje` lanza y lo que falta se queda
+  // pendiente en el equipo, igual que con la server action.
+  const results: SyncResult["results"] = [];
+  for (const op of ops) {
+    // Lo que el camino viejo ya aplicó quedó 'synced' sin su ticket: la función
+    // se negaría a cobrarlo otra vez, y para el POS ya está sincronizado.
+    const { data: q } = await db
+      .from("sync_queue").select("status")
+      .eq("device_id", deviceId).eq("client_op_id", op.clientOpId).maybeSingle();
+    if ((q as { status: string } | null)?.status === "synced") {
+      results.push({ clientOpId: op.clientOpId, status: "synced" });
+      continue;
+    }
+
+    const { data, error } = await rpc(db, "pos_apply_sale", {
+      session_id: op.sessionId,
+      device_id: deviceId,
+      client_op_id: op.clientOpId,
+      created_at_iso: op.createdAtIso,
+      items: op.items.map((i) => ({ variant_id: i.variantId, qty: i.qty })),
+      services: (op.services ?? []).map((sv) => ({
+        concept: sv.concept, description: sv.description ?? null, amount_cents: sv.amountCents,
+      })),
+      payments: op.payments.map((pg) => ({ method: pg.method, amount_cents: pg.amountCents })),
+      customer_id: op.customerId ?? null,
+      discount: op.discount?.cents
+        ? { cents: op.discount.cents, authorized_by: op.discount.authorizedBy ?? null, concept: op.discount.concept ?? null }
+        : null,
+      credit: null,
+    });
+
+    const aviso = (kind: "movida" | "sin_turno" | "stock" | "error", extra: Record<string, unknown> = {}) =>
+      rpc(db, "pos_sync_aviso", {
+        device_id: deviceId, client_op_id: op.clientOpId, kind, session_id: op.sessionId,
+        payload: op, created_at_iso: op.createdAtIso, ...extra,
+      });
+
+    if (!error) {
+      const r = data as { ticket: SaleTicket; duplicate?: boolean; session_moved?: boolean };
+      if (r.session_moved && !r.duplicate) await aviso("movida", { order_number: r.ticket?.orderNumber });
+      if (!r.duplicate) void avisarInventarioBajo(db, op.items);
+      results.push({ clientOpId: op.clientOpId, status: "synced", orderNumber: r.ticket?.orderNumber });
+      continue;
+    }
+
+    const texto = mensaje(error, "registrar la venta"); // lanza si no hubo red
+    const sinTurno = /ya cerró y no hay otro abierto/.test(error.message);
+    const kind = sinTurno ? "sin_turno" : error.code === "TK001" ? "stock" : "error";
+    await aviso(kind, { error: texto });
+    results.push({ clientOpId: op.clientOpId, status: kind === "error" ? "error" : "conflict", error: texto });
+  }
+  return { results };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Clientes e impresión: no necesitan función en la base, la RLS ya deja al
+// personal leer y escribir esas tablas. La lógica es la misma de las server
+// actions (core/pos-customers y core/print-queue).
+// ═════════════════════════════════════════════════════════════════════════════
+export { searchPosCustomers as searchCustomers, createPosCustomerIn as createPosCustomer } from "./pos-customers";
+export { loadAccountsData as getAccountsData } from "./pos-accounts";
+
+export async function getPrinterStatus(db: DB, registerId: string | null): Promise<PrinterStatus> {
+  return printerStatus(db, registerId);
+}
+
+export async function enqueuePrint(db: DB, registerId: string | null, input: EnqueueInput): Promise<EnqueueResult> {
+  const { data: u } = await db.auth.getUser();
+  if (!u.user) return { ok: false, reason: "error", error: "Sin sesión" };
+  return enqueuePrintJob(db, { registerId, staffId: u.user.id }, input);
+}
+
+// Quién abrió el turno que se va a cerrar (pantalla de corte). Sólo lecturas.
+export async function getOpenSessionInfo(db: DB, sessionId: string): Promise<OpenSession | null> {
+  const all = await loadOpenSessions(db);
+  return all.find((s) => s.id === sessionId) ?? null;
 }

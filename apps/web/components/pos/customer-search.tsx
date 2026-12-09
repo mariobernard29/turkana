@@ -4,7 +4,7 @@
 // Mismo patrón que VariantSearch, pero consultando al servidor con debounce.
 import { useEffect, useRef, useState } from "react";
 import { Loader2, UserPlus } from "lucide-react";
-import { searchCustomers, createPosCustomer, type PosCustomer } from "@/app/pos/customer-actions";
+import { searchCustomers, createPosCustomer, type PosCustomer } from "@/lib/pos-api";
 import { formatMXN } from "@/lib/utils";
 
 const field = "w-full rounded-lg border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none focus:border-gold";

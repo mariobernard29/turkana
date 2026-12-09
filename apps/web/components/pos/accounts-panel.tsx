@@ -8,9 +8,9 @@ import { X, Loader2, Plus, Search, Trash2 } from "lucide-react";
 import {
   getAccountsData, addLayawayPayment, convertLayaway,
   createCreditAccount, addCreditPayment, type AccountsData, type AbonoResult,
-} from "@/app/pos/account-actions";
+} from "@/lib/pos-api";
 import { CustomerSearch } from "@/components/pos/customer-search";
-import type { PosCustomer } from "@/app/pos/customer-actions";
+import type { PosCustomer } from "@/lib/pos-api";
 import { printReceipt } from "@/lib/print-direct";
 import type { ReceiptData } from "@/lib/escpos";
 import { formatMXN, cn } from "@/lib/utils";

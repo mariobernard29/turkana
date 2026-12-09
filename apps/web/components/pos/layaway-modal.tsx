@@ -3,9 +3,9 @@
 // Apartar las piezas del carrito: reserva el inventario y cobra el anticipo.
 import { useState } from "react";
 import { Loader2, Trash2 } from "lucide-react";
-import { createLayawayFromCart } from "@/app/pos/account-actions";
+import { createLayawayFromCart } from "@/lib/pos-api";
 import { CustomerSearch } from "@/components/pos/customer-search";
-import type { PosCustomer } from "@/app/pos/customer-actions";
+import type { PosCustomer } from "@/lib/pos-api";
 import { printReceipt } from "@/lib/print-direct";
 import { POS_METHODS } from "@/lib/payments";
 import { formatMXN } from "@/lib/utils";

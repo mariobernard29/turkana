@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X, Loader2, Printer } from "lucide-react";
-import { registerExchange } from "@/app/pos/caja-actions";
+import { registerExchange } from "@/lib/pos-api";
 import type { PosVariant } from "@/components/pos/pos-sale";
 import { printReceipt } from "@/lib/print-direct";
 import { VariantSearch } from "@/components/pos/variant-search";

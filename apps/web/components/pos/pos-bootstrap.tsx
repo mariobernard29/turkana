@@ -6,8 +6,8 @@ import { WifiOff, RefreshCw, Check, AlertTriangle, Printer } from "lucide-react"
 import { useOnline } from "./use-online";
 import { getDeviceId } from "@/lib/offline/device";
 import { getPendingOps, markOp, statusCounts } from "@/lib/offline/db";
-import { processSyncBatch } from "@/app/pos/actions";
-import { getPrinterStatus, type PrinterStatus } from "@/app/pos/print-actions";
+import { processSyncBatch } from "@/lib/pos-api";
+import { getPrinterStatus, type PrinterStatus } from "@/lib/pos-api";
 import { useLiveRefresh } from "@/lib/use-live-refresh";
 
 export function PosBootstrap() {

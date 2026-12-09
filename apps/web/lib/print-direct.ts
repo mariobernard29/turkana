@@ -11,7 +11,7 @@
 // Una tienda no se puede quedar sin poder entregar un ticket.
 import { buildReceipt, DOC_TITLES, docType, type ReceiptData } from "@/lib/escpos";
 import { printReceiptHTML } from "@/lib/print";
-import { enqueuePrint } from "@/app/pos/print-actions";
+import { enqueuePrint } from "@/lib/pos-api";
 
 export type PrintOutcome = {
   ok: boolean;
