@@ -450,8 +450,9 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > ahora se arman en `core` sin APIs de Node). Luego ajustes (cajas, impresoras, negocio,
 > contenido); escribir `app_settings` y crear avisos con la sesión pide la migración
 > `0045_ajustes_y_avisos_con_sesion.sql` (probada con `supabase/pruebas/ajustes_y_avisos.sql`,
-> aplicada en producción el 2026-12-10). Siguen: usuarios y permisos (necesitan `auth.admin`: Edge Function
-> `staff-auth`), asistencia; el Excel del catálogo; y las
+> aplicada en producción el 2026-12-10). Luego usuarios y permisos, por la
+> Edge Function nueva `staff-admin` (la lógica vive en `core/admin-usuarios.ts`; la función lleva
+> una copia que genera `scripts/copiar-admin-usuarios.mjs`). Siguen: asistencia; el Excel del catálogo; y las
 > escrituras con privilegio (cancelar venta, usuarios) por funciones de la base.
 
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).

@@ -12,6 +12,7 @@ Lo que **no** se puede hacer así es lo que exige privilegio o un secreto:
 |---|---|---|
 | `attendance` | El hash del PIN. `attendance_*` tiene RLS activa **sin políticas** a propósito (ver migración 0032): nadie entra ahí con el JWT de una cajera. | JWT + personal |
 | `staff-auth` | La traducción de número de empleado a cuenta, que exige leer `auth.users`. | **ninguna** (es el login) |
+| `staff-admin` | Altas, bajas, roles y permisos del personal (`auth.admin`). La lógica es `_shared/admin-usuarios.ts`, copia generada de `packages/core/src/admin-usuarios.ts` con `node scripts/copiar-admin-usuarios.mjs`. | JWT + admin |
 | `notify` | `RESEND_API_KEY`, o sea la llave para mandar correos desde el dominio de la joyería. | JWT + personal, o llave de servicio |
 
 La llave de servicio (`SUPABASE_SERVICE_ROLE_KEY`) vive **sólo** aquí y en

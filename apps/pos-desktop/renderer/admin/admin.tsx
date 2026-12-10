@@ -12,7 +12,7 @@ import { Apartados, Cliente, Clientes, Creditos } from "./clientes";
 import { Perforacion, PerforacionNueva, Perforaciones } from "./perforaciones";
 import { Rewards } from "./rewards";
 import { Cortes, Movimientos, Piezas, Reportes } from "./reportes";
-import { Ajustes, AjustesCajas, AjustesContenido, AjustesImpresoras, AjustesNegocio } from "./ajustes";
+import { Ajustes, AjustesCajas, AjustesContenido, AjustesImpresoras, AjustesNegocio, AjustesPermisos, AjustesUsuarios } from "./ajustes";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -62,6 +62,8 @@ export function Admin({ ruta, rol }: { ruta: string; rol: string | null }) {
   else if (camino === "/admin/ajustes/impresoras") contenido = <AjustesImpresoras rol={rol} />;
   else if (camino === "/admin/ajustes/negocio") contenido = <AjustesNegocio rol={rol} />;
   else if (camino === "/admin/ajustes/contenido") contenido = <AjustesContenido rol={rol} />;
+  else if (camino === "/admin/ajustes/usuarios") contenido = <AjustesUsuarios rol={rol} />;
+  else if (camino === "/admin/ajustes/permisos") contenido = <AjustesPermisos rol={rol} />;
   else if (camino.startsWith("/admin/asistencia") && rol !== "super_admin") contenido = <p className="text-sm text-muted">Sólo el super admin ve la asistencia.</p>;
   else contenido = <TodaviaEnLaWeb ruta={ruta} titulo={item?.label ?? "Admin"} />;
 

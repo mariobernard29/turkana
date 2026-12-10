@@ -1,6 +1,7 @@
 // Ajustes. Las tarjetas y los administradores de cajas, impresoras, negocio y
-// contenido son los del panel web; aquí sólo se cargan sus datos. Usuarios,
-// permisos, el correo de prueba y la ayuda siguen en la web.
+// contenido, usuarios y permisos son los del panel web; aquí sólo se cargan sus
+// datos. Usuarios y permisos pasan por la Edge Function `staff-admin`. El correo
+// de prueba y la ayuda siguen en la web.
 import { ArrowLeft, Calculator, ChevronRight, ImageIcon, LifeBuoy, Mail, Printer, ShieldCheck, Truck, Users } from "lucide-react";
 import { isAdminRole, loadBusinessSettings, loadFeaturedCollectionContent, loadHomeContent, loadPrinters, loadRecentJobs, loadRegisters } from "@turkana/core/admin-ajustes";
 import { useLiveRefresh } from "@turkana/pos-ui/plataforma";
@@ -9,6 +10,9 @@ import { PrintersManager } from "@/components/admin/printers-manager";
 import { BusinessSettingsForm } from "@/components/admin/business-settings";
 import { ImageListManager } from "@/components/admin/image-list-manager";
 import { CollectionManager } from "@/components/admin/collection-manager";
+import { UsersManager } from "@/components/admin/users-manager";
+import { RolePermissions } from "@/components/admin/role-permissions";
+import { getRolesData, getStaffDirectory } from "../acciones/admin/ajustes/user-actions";
 import { updateHeroImages } from "../acciones/admin/ajustes/content-actions";
 import Link from "../shims/next-link";
 import { db } from "../supabase";
@@ -20,8 +24,8 @@ const CARDS: Card[] = [
   { href: "/admin/ajustes/contenido", title: "Contenido de inicio", desc: "Carrusel principal (hero) y colección destacada.", icon: ImageIcon, adminOnly: true },
   { href: "/admin/ajustes/cajas", title: "Cajas y equipos", desc: "Puntos de cobro y qué equipo es cada uno.", icon: Calculator, adminOnly: true },
   { href: "/admin/ajustes/impresoras", title: "Impresoras", desc: "Impresión de tickets y cola de impresión.", icon: Printer, adminOnly: true },
-  { href: "/admin/ajustes/usuarios", title: "Usuarios", desc: "Personal, altas y roles. Se abre en el navegador.", icon: Users, adminOnly: true, web: true },
-  { href: "/admin/ajustes/permisos", title: "Permisos", desc: "Qué puede hacer cada rol. Se abre en el navegador.", icon: ShieldCheck, adminOnly: true, web: true },
+  { href: "/admin/ajustes/usuarios", title: "Usuarios", desc: "Personal, altas y roles.", icon: Users, adminOnly: true },
+  { href: "/admin/ajustes/permisos", title: "Permisos", desc: "Qué puede hacer cada rol.", icon: ShieldCheck, adminOnly: true },
   { href: "/admin/ajustes/correo", title: "Correo", desc: "Prueba el envío de correos. Se abre en el navegador.", icon: Mail, adminOnly: false, web: true },
   { href: "/admin/ajustes/ayuda", title: "Ayuda", desc: "Estado del sistema, manual y soporte. Se abre en el navegador.", icon: LifeBuoy, adminOnly: false, web: true },
 ];
@@ -143,6 +147,33 @@ export function AjustesContenido({ rol }: { rol: string | null }) {
           <CollectionManager initial={datos[1]} />
         </>
       )}
+    </div>
+  );
+}
+
+export function AjustesUsuarios({ rol }: { rol: string | null }) {
+  const admin = isAdminRole(rol);
+  const { datos, error } = useDatos(
+    () => (admin ? Promise.all([getStaffDirectory(), getRolesData()]) : Promise.resolve(null)),
+    [admin],
+  );
+  return (
+    <div className="space-y-6">
+      <Encabezado titulo="Usuarios del sistema" desc="Crea, activa y asigna roles al personal. El número de empleado es con lo que entran al POS, en lugar del correo." />
+      {!admin ? <SoloAdmin que="Los usuarios" /> : !datos ? <Cargando error={error} /> : (
+        <UsersManager users={datos[0].active} archived={datos[0].archived} roles={datos[1].roles} canEditUsers={rol === "super_admin"} />
+      )}
+    </div>
+  );
+}
+
+export function AjustesPermisos({ rol }: { rol: string | null }) {
+  const admin = isAdminRole(rol);
+  const { datos, error } = useDatos(() => (admin ? getRolesData() : Promise.resolve(null)), [admin]);
+  return (
+    <div className="space-y-6">
+      <Encabezado titulo="Permisos por rol" desc="Define qué puede hacer cada rol del sistema." />
+      {!admin ? <SoloAdmin que="Los permisos" /> : !datos ? <Cargando error={error} /> : <RolePermissions data={datos} />}
     </div>
   );
 }
