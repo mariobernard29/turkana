@@ -166,8 +166,8 @@ export async function updateSalePayments(
 // `notify`). Quién manda el correo lo pone quien llama, en `enviar`: aquí sólo
 // se decide qué se guarda y a quién se le escribe.
 //
-// La bitácora (`audit_logs`) sólo la puede escribir el servidor: desde la app el
-// insert no pasa la RLS y se ignora, igual que en la importación del Excel.
+// La bitácora (`audit_logs`): desde la app la escribe quien entró, a su nombre
+// (migración 0048). Si falla no frena la acción: el pedido ya cambió.
 
 export const ORDER_STATUSES = [
   "pending", "paid", "preparing", "shipped", "delivered", "completed", "cancelled",
@@ -193,7 +193,7 @@ async function marcarEnvio(db: DB, orderId: string, patch: TablesUpdate<"shipmen
 }
 
 async function bitacora(db: DB, row: Record<string, unknown>) {
-  await db.from("audit_logs").insert(row as never); // sin RLS para el personal: se ignora
+  await db.from("audit_logs").insert(row as never); // de cortesía: si falla, no frena
 }
 
 export async function updateOrderStatus(ctx: Ctx, orderId: string, status: OrderStatus): Promise<Res> {

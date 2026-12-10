@@ -605,8 +605,8 @@ export async function importProductsChunk(
 }
 
 // Se anota al terminar todas las tandas, no en cada una, para que el registro
-// diga cuánto entró en la carga completa. Desde la caja de escritorio la RLS no
-// deja escribir la bitácora; el registro es de cortesía y no frena la carga.
+// diga cuánto entró en la carga completa. Desde la app se anota a nombre de
+// quien importó (migración 0048); el registro es de cortesía y no frena la carga.
 export async function logProductsImport(ctx: AdminCtx, resumen: ImportSummary, filas: number): Promise<void> {
   const { error: permError, staff } = requireCatalogStaff(ctx);
   if (permError || !staff) return;

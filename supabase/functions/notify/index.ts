@@ -186,17 +186,29 @@ function render(template: string, d: Datos): { subject: string; html: string } |
   }
 }
 
-/** Los correos de administración se guardan en una clave, separados por coma. */
-async function correosDeAdmin(): Promise<string[]> {
+/** Correos guardados en una clave de ajustes, separados por coma. */
+async function correosDeAjuste(...claves: string[]): Promise<string[]> {
   try {
     const db = adminClient();
-    const { data } = await db.from("app_settings").select("value").eq("key", "admin_alert_email").maybeSingle();
-    return String((data as { value: string } | null)?.value ?? "")
-      .split(",").map((e) => e.trim()).filter(Boolean);
+    const { data } = await db.from("app_settings").select("value").in("key", claves);
+    return ((data as { value: string | null }[] | null) ?? [])
+      .flatMap((r) => String(r.value ?? "").split(","))
+      .map((e) => e.trim()).filter(Boolean);
   } catch {
     return [];
   }
 }
+
+const correosDeAdmin = () => correosDeAjuste("admin_alert_email");
+
+// `admin_alert` lleva el HTML que manda quien llama, sin escapar. Si además
+// pudiera elegir CUALQUIER destinatario, una sesión de personal robada serviría
+// para mandar correos con el dominio de la tienda a quien sea. Por eso, cuando
+// llama el personal, sólo puede ir a los correos que la tienda ya guardó en
+// Ajustes: los de administración y el del reporte de asistencia. Un servidor
+// nuestro (con la llave de servicio) no tiene este límite.
+const correosPermitidos = async () =>
+  new Set((await correosDeAjuste("admin_alert_email", "attendance_report_email")).map((e) => e.toLowerCase()));
 
 Deno.serve(async (req) => {
   const pre = handleOptions(req);
@@ -220,6 +232,17 @@ Deno.serve(async (req) => {
       .map((e: unknown) => String(e).trim()).filter(Boolean);
     if (!destinos.length && template === "admin_alert") destinos = await correosDeAdmin();
     if (!destinos.length) return json({ ok: false, error: "Sin destinatario" }, 400);
+
+    if (template === "admin_alert" && !servidor) {
+      const permitidos = await correosPermitidos();
+      const fuera = destinos.filter((e: string) => !permitidos.has(e.toLowerCase()));
+      if (fuera.length) {
+        return json({
+          ok: false,
+          error: `${fuera.join(", ")} no está en los correos de administración. Guárdalo primero en Ajustes → Negocio.`,
+        }, 403);
+      }
+    }
 
     const key = Deno.env.get("RESEND_API_KEY");
     if (!key || !key.startsWith("re_")) {
