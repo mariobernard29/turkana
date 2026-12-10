@@ -489,6 +489,24 @@ F0, y la tienda sigue vendiendo.
 > dos pueden correr juntas una semana: la segunda dice "ya se envió esta semana" en los logs
 > de la función. Primer envío compartido: miércoles 16 dic 2026. Después se borra el cron de
 > `vercel.json` y la ruta.
+>
+> **Avance (10 dic 2026, 2):** la caja del iPad sin servidor existe como ruta **nueva**,
+> `/caja`, y `/pos` no se tocó: el personal puede probarla sin perder la de siempre.
+> `/caja` sale del build como página estática (Vercel sólo entrega archivos). La arma
+> `components/caja/caja-app.tsx`, la pareja web de `apps/pos-desktop/renderer/app.tsx`:
+> misma carga (`core/pos-pantalla`) con la sesión de la cajera, todo por `pos-client`
+> (sin depender de `NEXT_PUBLIC_POS_RPC`), la caja del equipo en `localStorage`, refresco por
+> Realtime que vuelve a pedir los datos a la base (no `router.refresh()`), fotos con `<img>`
+> (sin el optimizador de imágenes de Vercel) y la última carga guardada para abrir sin
+> internet. Los tickets van a `print_jobs` como hoy. El Service Worker (`turkana-pos-v5`)
+> guarda también `/caja`. Así quedan los puntos 1–4 de arriba (el 6 ya estaba); y el 5: impresora
+> cada 180 s y reintento de la cola cada 60 s. De paso, el login conserva `redirect` tras un
+> error y sólo acepta rutas del propio sitio.
+> **Probado:** build (○ estática), sin sesión manda a `/login?redirect=/caja`, y un número de
+> empleado equivocado vuelve con el destino. **No probado:** la caja con sesión en el
+> navegador (es el mismo camino que la app de escritorio, ya probado con el usuario de
+> prueba). **Falta:** que el iPad la use un turno; después, apuntar su acceso directo a
+> `/caja`, y quitar `force-dynamic` y las server actions de `/pos` cuando ya nadie la abra.
 
 ### F8 · Apagar y limpiar · 1–2 días
 El personal aprueba por escrito. `/pos` queda para el iPad y **no se borra nunca**: es el
