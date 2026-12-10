@@ -41,7 +41,7 @@ export function Admin({ ruta, rol }: { ruta: string; rol: string | null }) {
   const perforacion = camino.match(/^\/admin\/perforaciones\/([0-9a-f-]{36})$/);
   if (camino === "/admin") contenido = <Dashboard />;
   else if (camino === "/admin/ventas") contenido = <Ventas params={params} />;
-  else if (venta) contenido = <Venta id={venta[1]} />;
+  else if (venta) contenido = <Venta id={venta[1]} rol={rol} />;
   else if (camino === "/admin/productos") contenido = <Productos params={params} />;
   else if (camino === "/admin/productos/nuevo") contenido = <ProductoNuevo />;
   else if (producto) contenido = <ProductoEditar id={producto[1]} />;

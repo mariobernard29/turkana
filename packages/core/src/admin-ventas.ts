@@ -108,3 +108,50 @@ export function receiptFromOrder(order: OrderDetail): ReceiptData {
     ],
   };
 }
+
+// ── Cancelar y corregir pagos ────────────────────────────────────────────────
+// Las dos cosas las hace la base en una sola transacción (migración 0046:
+// pos_sale_cancel y pos_sale_update_payments), que además revisa que quien lo
+// pide sea administrador. La caja de escritorio las llama con la sesión de quien
+// entró; un servidor con la llave de servicio tiene que decir quién es en actorId.
+type Rpc = (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+const rpc = (db: DB): Rpc => (db as unknown as { rpc: Rpc }).rpc.bind(db);
+
+const money = (c: number) => formatMXN(c);
+
+export async function cancelSale(
+  db: DB,
+  orderId: string,
+  reason: string,
+  actorId?: string,
+): Promise<{ ok: boolean; error?: string; note?: string }> {
+  if (!reason.trim()) return { ok: false, error: "Indica el motivo de la cancelación" };
+  const { data, error } = await rpc(db)("pos_sale_cancel", {
+    p: { order_id: orderId, reason: reason.trim(), ...(actorId ? { actor_id: actorId } : {}) },
+  });
+  if (error) return { ok: false, error: error.message };
+  const r = data as { open_turn: boolean; refund_cents: number; restored: number };
+  const piezas = r.restored ? ` ${r.restored} pieza(s) de vuelta al inventario.` : "";
+  const note = r.open_turn
+    ? `Venta cancelada. Se deshizo el cobro en el turno abierto: el corte queda como si no hubiera pasado.${piezas}`
+    : r.refund_cents > 0
+      ? `Venta cancelada. Se registró un reembolso de ${money(r.refund_cents)} en la caja abierta (el corte anterior no se modificó).${piezas}`
+      : `Venta cancelada.${piezas}`;
+  return { ok: true, note };
+}
+
+export async function updateSalePayments(
+  db: DB,
+  orderId: string,
+  splits: { method: string; amountCents: number }[],
+  actorId?: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await rpc(db)("pos_sale_update_payments", {
+    p: {
+      order_id: orderId,
+      splits: (splits ?? []).map((s) => ({ method: s.method, amount_cents: s.amountCents })),
+      ...(actorId ? { actor_id: actorId } : {}),
+    },
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}

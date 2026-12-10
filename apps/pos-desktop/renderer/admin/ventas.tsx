@@ -1,6 +1,7 @@
-// Ventas: la lista con filtros y el detalle con su ticket. Lo que cambia una
-// venta (cancelar, corregir pagos, correos y guías) todavía pasa por el panel
-// web: necesita las funciones de la base que se agregan en F6.
+// Ventas: la lista con filtros y el detalle con su ticket. Cancelar y corregir
+// formas de pago se hace aquí (la base lo resuelve en una transacción, 0046);
+// cambiar el estado, correos y guías al cliente siguen en el panel web porque
+// mandan correo con la llave de Resend.
 import { useState } from "react";
 import { ChevronLeft, ExternalLink, Printer } from "lucide-react";
 import { loadOrder, loadOrders, pick, receiptFromOrder, type OrderFilters } from "@turkana/core/admin-ventas";
@@ -13,6 +14,8 @@ import { Link, useLiveRefresh } from "@turkana/pos-ui/plataforma";
 import { db } from "../supabase";
 import { navegar } from "../eventos";
 import { Cargando, SITIO_WEB, useDatos } from "./comun";
+import { isAdminRole } from "@turkana/core/admin-ajustes";
+import { SaleAdminActions } from "@/components/admin/sale-admin-actions";
 
 const inputCls = "rounded-lg border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-gold";
 
@@ -105,7 +108,7 @@ export function Ventas({ params }: { params: URLSearchParams }) {
   );
 }
 
-export function Venta({ id }: { id: string }) {
+export function Venta({ id, rol }: { id: string; rol: string | null }) {
   useLiveRefresh(["orders"]);
   const { datos, error } = useDatos(() => loadOrder(db, id), [id]);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -174,9 +177,21 @@ export function Venta({ id }: { id: string }) {
             </div>
           </section>
 
+          {/* Cancelar / corregir pagos: sólo admins y sólo ventas de tienda activas */}
+          {isAdminRole(rol) && order.channel === "pos" && order.status !== "cancelled" && (
+            <SaleAdminActions
+              orderId={order.id}
+              orderNumber={order.order_number}
+              totalCents={order.total_cents}
+              payments={(order.payments ?? [])
+                .filter((p) => p.status === "completed")
+                .map((p) => ({ method: p.method, amount_cents: p.amount_cents }))}
+            />
+          )}
+
           <section className="rounded-2xl border border-ink/10 bg-white p-6">
-            <h2 className="mb-2 text-lg text-ink">Gestión de la venta</h2>
-            <p className="text-sm text-muted">Cancelar, corregir pagos, cambiar el estado o mandar correos y guías todavía se hace en el panel web.</p>
+            <h2 className="mb-2 text-lg text-ink">Estado y correos</h2>
+            <p className="text-sm text-muted">Cambiar el estado de un pedido en línea o mandar correos y guías al cliente todavía se hace en el panel web.</p>
             {SITIO_WEB && (
               <button onClick={() => window.open(`${SITIO_WEB}/admin/ventas/${order.id}`, "_blank")} className="mt-4 inline-flex items-center gap-2 rounded-full border border-ink/15 px-4 py-2 text-sm text-ink hover:border-gold">
                 <ExternalLink className="h-4 w-4" /> Abrir en el navegador
