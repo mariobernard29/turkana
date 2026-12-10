@@ -29,15 +29,20 @@ la app. Para desarrollo:
   `turkana.db`: la cola de ventas sin conexión y lo último que se cargó.
 - `electron/impresora.ts` — ESC/POS directo al 9100, con una sola conexión a la
   vez. La IP sale de la tabla `printers`.
+- `electron/actualizaciones.ts` — baja versiones nuevas de los releases de
+  GitHub y las instala al cerrar la app, nunca a media venta.
 - `electron/preload.ts` — lo único que la ventana puede pedir: `window.turkana`.
 - `renderer/plataforma.tsx` — lo que Electron le pone a `pos-ui` (la pareja de
   `apps/web/lib/pos-plataforma.tsx`).
 - `renderer/app.tsx` — entrar → elegir caja → abrir turno → cobrar.
+- `renderer/cola-impresion.ts` — vacía `print_jobs` (los tickets del iPad y la
+  web) y late en `printers.last_seen_at`: lo que hacía `tools/print-agent`.
 
 ## Impresión
 
 1. Directo por TCP a la impresora de la caja.
-2. Si no contesta, a la cola `print_jobs` (el agente o el iPad la drenan).
+2. Si no contesta, a la cola `print_jobs`, que la propia app vuelve a intentar
+   (o el agente, si sigue instalado: pueden convivir, el reclamo es atómico).
 3. Si tampoco, el ticket HTML sale **sin diálogo** por la impresora
    predeterminada de Windows; sólo si no hay ninguna se muestra el diálogo.
 
@@ -53,8 +58,27 @@ la app. Para desarrollo:
 - Al volver la conexión la cola se vacía sola, con el mismo `client_op_id`: una
   venta no se cobra dos veces aunque se reintente.
 
+## Instalador y actualizaciones
+
+```
+npm run dist -w apps/pos-desktop      # release/Turkana POS Setup <versión>.exe
+```
+
+El `.env` se queda dentro del instalador (sólo trae la URL y la llave pública).
+El instalador no está firmado: la primera vez Windows SmartScreen avisa ("Más
+información" → "Ejecutar de todas formas"). Se instala para el usuario de
+Windows, sin pedir administrador, con acceso directo en el escritorio.
+
+Para publicar una versión que las cajas instaladas bajen solas:
+
+1. Subir `version` en `package.json` (las cajas sólo bajan una versión mayor).
+2. Con un token de GitHub con permiso sobre el repo en `GH_TOKEN`:
+   `npm run release -w apps/pos-desktop`. Sube el instalador y `latest.yml` a un
+   release de GitHub. **El repo es público: el release también.**
+3. Las cajas lo revisan al abrir y cada 4 horas; se instala al cerrar la app.
+
 ## Lo que todavía no está (F5)
 
-- El worker de la cola de impresión dentro de la app (sigue el agente).
-- Instalador (electron-builder) y actualizaciones automáticas.
+- Firma de código (quita el aviso de SmartScreen).
 - Fuentes de la marca empaquetadas (usa las del sistema).
+- Quitar el agente de impresión de la PC una vez que la app lo reemplace (F8).

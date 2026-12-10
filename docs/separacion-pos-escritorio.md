@@ -422,8 +422,11 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > HTML sin diálogo; checador por la Edge Function. La app abre y pinta la entrada;
 > falta probar el resto con una cuenta real. Después: la cola sin conexión y una copia
 > de la última carga en SQLite del proceso principal (`node:sqlite`), y arranque sin
-> internet con esa copia, aunque el token haya vencido. Pendiente de F5: worker de la
-> cola, instalador y updater.
+> internet con esa copia, aunque el token haya vencido. Luego: la app vacía
+> `print_jobs` y late en `printers` (puede convivir con el agente), instalador NSIS con
+> electron-builder y actualizaciones desde releases de GitHub (se instalan al cerrar).
+> Pendiente: probar todo con una cuenta real, publicar el primer release (necesita un
+> token de GitHub del usuario), firma de código y fuentes.
 > Detalle en `apps/pos-desktop/README.md`.
 
 ### F6 · Admin dentro de Electron · 5–8 días (la fase más grande)

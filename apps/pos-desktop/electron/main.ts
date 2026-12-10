@@ -10,6 +10,7 @@ import { writeFileSync } from "node:fs";
 import { almacenSesion, cambiarConfig, leerConfig, type Config } from "./almacen";
 import { imprimir, probar } from "./impresora";
 import { kv, outbox, type EstadoOp } from "./local";
+import { iniciarActualizaciones } from "./actualizaciones";
 
 // Sólo para desarrollo: otra carpeta de datos, para probar sin tocar la sesión,
 // la caja ni la cola de ventas de la instalación de verdad.
@@ -161,5 +162,6 @@ ipcMain.handle("app:version", () => app.getVersion());
 app.whenReady().then(() => {
   try { outbox.limpiar(); } catch (e) { console.warn("[local] no se pudo limpiar la cola:", e); }
   crearVentana();
+  iniciarActualizaciones();
 });
 app.on("window-all-closed", () => app.quit());

@@ -18,6 +18,7 @@ import { db, sesionGuardada } from "./supabase";
 import { cargarCaja } from "./plataforma";
 import { alNavegar, alRefrescar, navegar, type Vista } from "./eventos";
 import { Login } from "./login";
+import { iniciarColaImpresion } from "./cola-impresion";
 
 type Venta = {
   caja: { id: string; name: string }; turno: string;
@@ -126,6 +127,10 @@ function Caja({ userId }: { userId: string }) {
       if (n) { setNombre(n); void window.turkana.local.guardar(clave, n); }
     });
   }, [userId]);
+
+  // La cola de impresión del iPad y la web se vacía mientras haya caja elegida.
+  const idCaja = pantalla.tipo === "venta" || pantalla.tipo === "abrir-turno" ? pantalla.caja.id : null;
+  useEffect(() => (idCaja ? iniciarColaImpresion() : undefined), [idCaja]);
 
   const nombreCaja = pantalla.tipo === "venta" || pantalla.tipo === "abrir-turno" ? pantalla.caja.name : null;
 
