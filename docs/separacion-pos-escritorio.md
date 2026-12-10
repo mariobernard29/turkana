@@ -482,12 +482,13 @@ borrar la ruta y `vercel.json`; borrar `app/admin/**` sólo con el visto bueno d
 F0, y la tienda sigue vendiendo.
 
 > **Avance (10 dic 2026):** listo `attendance-cron` (desplegada) y la migración
-> `0047_cron_asistencia.sql` (probada con rollback, **pendiente de aplicar**): habilita
+> `0047_cron_asistencia.sql` (**aplicada el 10 dic 2026**; una llamada de prueba desde la base respondió bien): habilita
 > `pg_cron` y `pg_net`, crea en Vault un secreto que nunca sale de la base y programa la
 > llamada a las 14:30 UTC, media hora después de Vercel. El correo y el PDF los arma
 > `core/attendance-email.ts`, el mismo que usa la web. Como se guarda la semana enviada, las
 > dos pueden correr juntas una semana: la segunda dice "ya se envió esta semana" en los logs
-> de la función. Después se borra el cron de `vercel.json` y la ruta.
+> de la función. Primer envío compartido: miércoles 16 dic 2026. Después se borra el cron de
+> `vercel.json` y la ruta.
 
 ### F8 · Apagar y limpiar · 1–2 días
 El personal aprueba por escrito. `/pos` queda para el iPad y **no se borra nunca**: es el
