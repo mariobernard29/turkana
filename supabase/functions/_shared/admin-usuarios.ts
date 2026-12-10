@@ -1,4 +1,4 @@
-// GENERADO por scripts/copiar-admin-usuarios.mjs desde packages/core/src/admin-usuarios.ts.
+// GENERADO por scripts/copiar-a-funciones.mjs desde packages/core/src/admin-usuarios.ts.
 // No lo edites aquí.
 // Administración del personal: altas, bajas, roles, número de empleado y
 // permisos por rol. Necesita la llave de servicio (auth.admin, y tablas que el
@@ -10,7 +10,7 @@
 // Por eso no importa nada de Next ni de la app: recibe el cliente con la llave
 // de servicio (`db`) y quién hace el cambio (`actor`). La Edge Function lleva una
 // COPIA de este archivo en supabase/functions/_shared/admin-usuarios.ts, que
-// genera `node scripts/copiar-admin-usuarios.mjs`: si cambias aquí, vuelve a
+// genera `node scripts/copiar-a-funciones.mjs`: si cambias aquí, vuelve a
 // copiar y a desplegar.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 

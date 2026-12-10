@@ -452,8 +452,10 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > `0045_ajustes_y_avisos_con_sesion.sql` (probada con `supabase/pruebas/ajustes_y_avisos.sql`,
 > aplicada en producción el 2026-12-10). Luego usuarios y permisos, por la
 > Edge Function nueva `staff-admin` (la lógica vive en `core/admin-usuarios.ts`; la función lleva
-> una copia que genera `scripts/copiar-admin-usuarios.mjs`). Siguen: asistencia; el Excel del catálogo; y las
-> escrituras con privilegio (cancelar venta, usuarios) por funciones de la base.
+> una copia que genera `scripts/copiar-a-funciones.mjs`). Luego asistencia y nómina, por la Edge
+> Function nueva `attendance-admin` (aparte del checador `attendance`; lógica en
+> `core/attendance-data.ts` y `core/admin-asistencia.ts`). Siguen: el Excel del catálogo; y las
+> cancelar venta.
 
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).
 - **F6b** escrituras de catálogo e inventario (`productos/actions.ts`, las 619 líneas de

@@ -130,6 +130,11 @@ el negocio y el contenido usa la migración 0045 (ya aplicada).
 Usuarios y permisos también, por la Edge Function `staff-admin` (la llave de
 servicio no baja a la PC). El correo de prueba y la ayuda se abren en el navegador.
 
+Asistencia y nómina (sólo super admin): resumen, reportes con correcciones,
+nómina, personal y horarios, y ajustes, por la Edge Function `attendance-admin`
+(las tablas de asistencia no tienen políticas). El PDF se arma en la app; el
+reporte por correo se manda desde la web.
+
 Los shims de `@/components/pos`, `@/lib/print-direct` y `@/lib/pos-plataforma`
 existen porque en la web esos módulos configuran el POS con lo de Next: si un
 componente del admin los importara tal cual, pisaría la configuración de la app.

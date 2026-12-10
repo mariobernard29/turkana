@@ -3,32 +3,13 @@
 // que quien llama sea administrador y corre la misma lógica que la web
 // (@turkana/core/admin-usuarios).
 import type { ArchivedUser, RolesData, StaffUser } from "@turkana/core/admin-usuarios";
-import { db } from "../../../supabase";
+import { escribirFuncion, llamarFuncion } from "../../../funciones";
 
 export type { ArchivedUser, RolesData, StaffUser };
 type Res = { ok: boolean; error?: string; message?: string };
 
-async function op<T>(nombre: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await db.functions.invoke("staff-admin", { body: { op: nombre, args } });
-  if (error) {
-    // Un 401/403 llega como error con la respuesta adentro: se saca su mensaje.
-    let msg = "No se pudo hablar con el servidor";
-    try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* sin cuerpo */ }
-    throw new Error(msg);
-  }
-  const r = data as { ok: boolean; data?: T; error?: string };
-  if (!r?.ok) throw new Error(r?.error ?? "No se pudo completar la operación");
-  return r.data as T;
-}
-
-/** Para las escrituras: un error de red o de permisos vuelve como `{ok:false}`, igual que en la web. */
-async function escribir<T extends Res>(nombre: string, args: Record<string, unknown>): Promise<T> {
-  try {
-    return await op<T>(nombre, args);
-  } catch (e) {
-    return { ok: false, error: (e as Error).message } as T;
-  }
-}
+const op = <T,>(nombre: string, args: Record<string, unknown> = {}) => llamarFuncion<T>("staff-admin", nombre, args);
+const escribir = <T extends Res>(nombre: string, args: Record<string, unknown>) => escribirFuncion<T>("staff-admin", nombre, args);
 
 export const getStaffDirectory = () => op<{ active: StaffUser[]; archived: ArchivedUser[] }>("directory");
 export const getRolesData = () => op<RolesData>("roles");
