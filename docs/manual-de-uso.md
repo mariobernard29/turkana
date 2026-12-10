@@ -105,6 +105,10 @@ Antes de poder cobrar hay que abrir el turno de caja. Es lo primero del día.
 4. Escribe el **Fondo inicial (efectivo)**: el dinero con el que arranca el cajón. Cuenta los billetes y monedas antes de escribirlo.
 5. Toca el botón para abrir.
 
+![Aplicación de la computadora preguntando cuál caja es el equipo, con la barra de impresión arriba](img/10-app-elegir-caja.jpg)
+
+*La aplicación de la computadora la primera vez: elige **Caja Principal**. Debajo del encabezado está la barra de impresión (ver capítulo 6).*
+
 Arriba, junto al nombre TURKANA, siempre se ve **en qué caja estás parado**.
 
 ### Cada caja lleva su propio dinero
@@ -486,7 +490,20 @@ En la aplicación de la computadora es la pestaña **Admin**, arriba. En un nave
 
 Lo que puedes ver depende de tu rol. Si una sección no te aparece o te dice que no tienes permiso, es normal: pídelo a quien administra.
 
-> **En la aplicación de la computadora** casi todo se hace ahí mismo, con las mismas pantallas. Lo que **manda un correo** se abre en el navegador, en esa misma pantalla: mandar por email el seguimiento de una perforación, mandar cupones de Rewards, cambiar el estado de un pedido de la tienda en línea o mandar su guía, y el reporte de asistencia por correo. Si el navegador te pide entrar, usa tu mismo número y contraseña.
+> **En la aplicación de la computadora** se hace todo ahí mismo, con las mismas pantallas, **también lo que manda correos**: el seguimiento de una perforación, los cupones de Rewards, los avisos y la guía de un pedido de la tienda en línea, el reporte de asistencia y el correo de prueba de Ajustes. Los correos salen iguales que desde el navegador. Necesitan internet: sin conexión, el botón avisa que no se pudo mandar y hay que volver a tocarlo al regresar la conexión.
+
+### Pedidos de la tienda en línea
+
+En **Ventas**, abre un pedido de la página web. En **Gestión de la venta** está todo lo que se le hace:
+
+![Sección Gestión de la venta de un pedido en línea](img/11-app-gestion-venta.jpg)
+
+- **Cambiar estado**: Preparando, Enviado, Entregado, Completado. Cambia el estado sin mandar correo.
+- **Enviar correo al cliente**: *Pago confirmado* o *Pedido preparado*.
+- **Guía de envío**: elige la paquetería, escribe el número de guía y toca **Enviar guía**. El pedido queda como *Enviado* y al cliente le llega el correo con el botón para rastrear su paquete.
+- **Al recibir el pedido**: marca el pedido como *Entregado* y le manda un correo de agradecimiento.
+
+Si el cliente no dejó correo, los botones de correo avisan y no mandan nada.
 
 ---
 

@@ -26,3 +26,22 @@ export async function escribirFuncion<T extends { ok: boolean; error?: string }>
     return { ok: false, error: (e as Error).message } as T;
   }
 }
+
+/**
+ * Manda un correo por la Edge Function `notify`, la única con la llave de Resend.
+ * Pasa con la sesión del personal; la función vuelve a comprobar que lo sea.
+ */
+export async function mandarCorreo(template: string, to: string | string[], data: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { data: r, error } = await db.functions.invoke("notify", { body: { template, to, data } });
+    if (error) {
+      let msg = "No se pudo mandar el correo";
+      try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* sin cuerpo */ }
+      return { ok: false, error: msg };
+    }
+    const res = r as { ok: boolean; error?: string };
+    return res?.ok ? { ok: true } : { ok: false, error: res?.error ?? "No se pudo mandar el correo" };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}

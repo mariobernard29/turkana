@@ -4,7 +4,7 @@
 // caja de escritorio con la sesión de quien entró (la RLS deja leer orders,
 // order_items y payments al personal).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "./database.types";
+import type { Database, TablesUpdate } from "./database.types";
 import type { ReceiptData } from "./receipt-layout";
 import { formatMXN } from "./utils";
 
@@ -154,4 +154,123 @@ export async function updateSalePayments(
     },
   });
   return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+// ── Pedidos en línea: estado, correos y guía ────────────────────────────────
+// Lo comparten el panel web (con la llave de servicio, manda por Resend) y la
+// app de escritorio (con la sesión de quien entró, manda por la Edge Function
+// `notify`). Quién manda el correo lo pone quien llama, en `enviar`: aquí sólo
+// se decide qué se guarda y a quién se le escribe.
+//
+// La bitácora (`audit_logs`) sólo la puede escribir el servidor: desde la app el
+// insert no pasa la RLS y se ignora, igual que en la importación del Excel.
+
+export const ORDER_STATUSES = [
+  "pending", "paid", "preparing", "shipped", "delivered", "completed", "cancelled",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** Las plantillas de pedido que se mandan a mano desde la ficha de la venta. */
+export type OrderEmailTemplate = "order_placed" | "payment_confirmed" | "order_prepared" | "order_shipped" | "order_delivered";
+
+/** Lo que necesita cualquier correo de pedido. La paquetería va por su clave. */
+export type OrderEmailData = { customer_name: string; order_number: string; carrier_key?: string; tracking?: string };
+export type EnviarCorreoPedido = (template: OrderEmailTemplate, to: string, data: OrderEmailData) => Promise<{ ok: boolean; error?: string }>;
+
+type Res = { ok: boolean; error?: string };
+type Ctx = { db: DB; staffId: string };
+
+async function marcarEnvio(db: DB, orderId: string, patch: TablesUpdate<"shipments">) {
+  const { data: ship } = await db.from("shipments").select("id").eq("order_id", orderId).maybeSingle();
+  const r = ship
+    ? await db.from("shipments").update(patch).eq("id", (ship as { id: string }).id)
+    : await db.from("shipments").insert({ order_id: orderId, ...patch } as never);
+  if (r.error) throw new Error(r.error.message);
+}
+
+async function bitacora(db: DB, row: Record<string, unknown>) {
+  await db.from("audit_logs").insert(row as never); // sin RLS para el personal: se ignora
+}
+
+export async function updateOrderStatus(ctx: Ctx, orderId: string, status: OrderStatus): Promise<Res> {
+  if (!ORDER_STATUSES.includes(status)) return { ok: false, error: "Estado inválido" };
+  const { error } = await ctx.db.from("orders").update({ status }).eq("id", orderId);
+  if (error) return { ok: false, error: error.message };
+  try {
+    if (status === "shipped") await marcarEnvio(ctx.db, orderId, { status: "shipped", shipped_at: new Date().toISOString() });
+    if (status === "delivered") await marcarEnvio(ctx.db, orderId, { status: "delivered", delivered_at: new Date().toISOString() });
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  await bitacora(ctx.db, { actor_id: ctx.staffId, action: `order.status.${status}`, entity_type: "orders", entity_id: orderId });
+  return { ok: true };
+}
+
+async function clienteDelPedido(db: DB, orderId: string) {
+  const { data } = await db.from("orders").select("order_number, customers(full_name, email)").eq("id", orderId).maybeSingle();
+  const o = data as unknown as { order_number: string; customers: One<{ full_name: string; email: string | null }> } | null;
+  if (!o) return null;
+  const c = pick(o.customers);
+  return { orderNumber: o.order_number, name: c?.full_name ?? "", email: c?.email?.trim() || null };
+}
+
+export async function sendOrderEmail(ctx: Ctx, orderId: string, template: OrderEmailTemplate, enviar: EnviarCorreoPedido): Promise<Res> {
+  const info = await clienteDelPedido(ctx.db, orderId);
+  if (!info) return { ok: false, error: "Pedido no encontrado" };
+  if (!info.email) return { ok: false, error: "El cliente no tiene correo registrado" };
+  const res = await enviar(template, info.email, { customer_name: info.name, order_number: info.orderNumber });
+  if (res.ok) {
+    await ctx.db.from("notifications").insert({
+      type: "email_sent",
+      title: "Correo enviado al cliente",
+      body: `${template} → ${info.email} (orden ${info.orderNumber})`,
+      data: { order_id: orderId, template },
+      target_role: "admin",
+    });
+  }
+  return res;
+}
+
+/** Guarda paquetería y guía, marca el pedido como enviado y le avisa al cliente. */
+export async function sendShippingGuide(ctx: Ctx, orderId: string, carrier: string, tracking: string, enviar: EnviarCorreoPedido): Promise<Res> {
+  const guia = tracking.trim();
+  if (!carrier) return { ok: false, error: "Selecciona la paquetería" };
+  if (!guia) return { ok: false, error: "Ingresa el número de guía" };
+  const info = await clienteDelPedido(ctx.db, orderId);
+  if (!info) return { ok: false, error: "Pedido no encontrado" };
+  if (!info.email) return { ok: false, error: "El cliente no tiene correo registrado" };
+
+  try {
+    await marcarEnvio(ctx.db, orderId, { status: "shipped", shipped_at: new Date().toISOString(), carrier, tracking_number: guia });
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const { error } = await ctx.db.from("orders").update({ status: "shipped" }).eq("id", orderId);
+  if (error) return { ok: false, error: error.message };
+
+  const res = await enviar("order_shipped", info.email, {
+    customer_name: info.name, order_number: info.orderNumber, carrier_key: carrier, tracking: guia,
+  });
+  if (!res.ok) return res;
+  await bitacora(ctx.db, { actor_id: ctx.staffId, action: "order.shipped.guide", entity_type: "orders", entity_id: orderId, after: { carrier, tracking: guia } });
+  return { ok: true };
+}
+
+/** Marca el pedido como entregado y manda el correo de agradecimiento. */
+export async function sendDeliveredThankYou(ctx: Ctx, orderId: string, enviar: EnviarCorreoPedido): Promise<Res> {
+  const info = await clienteDelPedido(ctx.db, orderId);
+  if (!info) return { ok: false, error: "Pedido no encontrado" };
+  if (!info.email) return { ok: false, error: "El cliente no tiene correo registrado" };
+
+  const { error } = await ctx.db.from("orders").update({ status: "delivered" }).eq("id", orderId);
+  if (error) return { ok: false, error: error.message };
+  try {
+    await marcarEnvio(ctx.db, orderId, { status: "delivered", delivered_at: new Date().toISOString() });
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const res = await enviar("order_delivered", info.email, { customer_name: info.name, order_number: info.orderNumber });
+  if (!res.ok) return res;
+  await bitacora(ctx.db, { actor_id: ctx.staffId, action: "order.delivered.thanks", entity_type: "orders", entity_id: orderId });
+  return { ok: true };
 }

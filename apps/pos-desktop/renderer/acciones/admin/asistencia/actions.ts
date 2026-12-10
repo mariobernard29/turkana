@@ -1,11 +1,15 @@
 // Pareja de app/admin/asistencia/actions.ts. Las tablas de asistencia no tienen
 // políticas: todo va a la Edge Function `attendance-admin` (sólo super admin),
 // que corre la misma lógica que la web. El PDF se arma aquí con el reporte que
-// devuelve; el correo del reporte usa Resend y se manda desde el panel web.
+// devuelve, y el correo sale por la Edge Function `notify` (como el envío
+// semanal de `attendance-cron`).
 import type { AttendanceReport } from "@turkana/core/attendance";
-import { buildAttendancePdf } from "@turkana/core/attendance-pdf";
+import { buildAttendancePdf, buildAttendancePdfBytes } from "@turkana/core/attendance-pdf";
+import { attendanceEmail } from "@turkana/core/attendance-email";
+import { bytesABase64 } from "@turkana/core/bytes";
+import type { AttendanceSettings } from "@turkana/core/attendance-data";
 import type { PdfRes } from "@turkana/core/report-pdf";
-import { escribirFuncion, llamarFuncion } from "../../../funciones";
+import { escribirFuncion, llamarFuncion, mandarCorreo } from "../../../funciones";
 
 type Res = { ok: boolean; error?: string };
 const F = "attendance-admin";
@@ -37,6 +41,23 @@ export async function attendancePdf(fromKey: string, toKey: string, employeeId?:
   }
 }
 
-export async function sendReportNow(_fromKey: string, _toKey: string): Promise<Res> {
-  return { ok: false, error: "El reporte por correo se manda desde el panel web: la llave de Resend sólo vive en el servidor." };
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function sendReportNow(fromKey: string, toKey: string): Promise<Res> {
+  if (!DIA.test(fromKey) || !DIA.test(toKey) || fromKey > toKey) return { ok: false, error: "Rango inválido" };
+  try {
+    const [settings, { report }] = await Promise.all([
+      llamarFuncion<AttendanceSettings>(F, "settings"),
+      llamarFuncion<{ report: AttendanceReport }>(F, "report", { from: fromKey, to: toKey }),
+    ]);
+    if (!settings.recipients.length) return { ok: false, error: "No hay correo configurado (asistencia ni administración)" };
+    const mail = attendanceEmail(report, fromKey, toKey);
+    const pdf = await buildAttendancePdfBytes(report);
+    return mandarCorreo("admin_alert", settings.recipients, {
+      subject: mail.subject, title: mail.title, inner: mail.inner,
+      attachments: [{ filename: mail.filename, content: bytesABase64(pdf) }],
+    });
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
 }

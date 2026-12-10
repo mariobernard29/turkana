@@ -11,6 +11,7 @@ const MODULOS = [
   "admin-usuarios", "admin-asistencia", "attendance-data", "attendance", "dates",
   "attendance-email", "attendance-pdf", "bytes", "pdf-doc", "pdf-logo", "logo-raster",
   "receipt-layout", "payments", "business",
+  "piercings", "piercing-content", "piercing-email", "coupon-email",
 ];
 const raiz = new URL("..", import.meta.url);
 

@@ -446,8 +446,8 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > apartados y créditos; cancelar un apartado con la sesión del personal pide la
 > migración `0044_cancelar_apartado.sql` (todo en una transacción; probada con
 > `supabase/pruebas/cancelar_apartado.sql`, aplicada en producción el 2026-12-09). Luego
-> perforaciones y rewards; los correos (seguimientos, cupones) siguen en la web hasta
-> que exista la Edge Function `notify`, y el aviso al dashboard de un seguimiento por
+> perforaciones y rewards; los correos (seguimientos, cupones) siguieron en la web hasta
+> el 10 dic 2026, cuando pasaron a la Edge Function `notify` (ver el avance de F7), y el aviso al dashboard de un seguimiento por
 > WhatsApp no se crea con la sesión del personal (notifications sólo deja leer; va en
 > `0036`). Después reportes (indicadores, piezas, cortes, movimientos y sus PDF, que
 > ahora se arman en `core` sin APIs de Node). Luego ajustes (cajas, impresoras, negocio,
@@ -510,6 +510,17 @@ F0, y la tienda sigue vendiendo.
 > navegador (es el mismo camino que la app de escritorio, ya probado con el usuario de
 > prueba). **Falta:** que el iPad la use un turno; después, apuntar su acceso directo a
 > `/caja`, y quitar `force-dynamic` y las server actions de `/pos` cuando ya nadie la abra.
+
+> **Avance (10 dic 2026, 3):** la app de escritorio ya no abre el navegador para ningún
+> correo. `notify` (v3) suma dos plantillas de clienta, `piercing_followup` y
+> `rewards_coupon`, armadas con el mismo código que la web (`core/piercing-email.ts`,
+> `core/coupon-email.ts`, copiados a `_shared`); escapa lo que viene de quien llama y sólo
+> acepta fotos del Storage del proyecto. El estado de los pedidos en línea, la guía y los
+> correos de pedido viven en `core/admin-ventas.ts` con quien manda el correo como
+> parámetro: la web sigue mandando por Resend, la app por `notify`. El reporte de
+> asistencia y el correo de prueba van por `admin_alert`. Comprobado sin mandar correos:
+> el HTML de la web quedó idéntico byte por byte, y `notify` corrida en local con Resend
+> simulado da el mismo HTML que la web.
 
 ### F8 · Apagar y limpiar · 1–2 días
 El personal aprueba por escrito. `/pos` queda para el iPad y **no se borra nunca**: es el

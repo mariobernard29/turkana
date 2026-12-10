@@ -3,7 +3,7 @@
 // cambiar el estado, correos y guías al cliente siguen en el panel web porque
 // mandan correo con la llave de Resend.
 import { useState } from "react";
-import { ChevronLeft, ExternalLink, Printer } from "lucide-react";
+import { ChevronLeft, Printer } from "lucide-react";
 import { loadOrder, loadOrders, pick, receiptFromOrder, type OrderFilters } from "@turkana/core/admin-ventas";
 import { ORDER_STATUS_LABEL, ORDER_STATUS_STYLE } from "@turkana/core/orders";
 import { formatStore, formatStoreDate } from "@turkana/core/dates";
@@ -13,9 +13,10 @@ import { printReceipt } from "@turkana/pos-ui/print-direct";
 import { Link, useLiveRefresh } from "@turkana/pos-ui/plataforma";
 import { db } from "../supabase";
 import { navegar } from "../eventos";
-import { Cargando, SITIO_WEB, useDatos } from "./comun";
+import { Cargando, useDatos } from "./comun";
 import { isAdminRole } from "@turkana/core/admin-ajustes";
 import { SaleAdminActions } from "@/components/admin/sale-admin-actions";
+import { OrderActions } from "@/components/admin/order-actions";
 
 const inputCls = "rounded-lg border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-gold";
 
@@ -190,13 +191,8 @@ export function Venta({ id, rol }: { id: string; rol: string | null }) {
           )}
 
           <section className="rounded-2xl border border-ink/10 bg-white p-6">
-            <h2 className="mb-2 text-lg text-ink">Estado y correos</h2>
-            <p className="text-sm text-muted">Cambiar el estado de un pedido en línea o mandar correos y guías al cliente todavía se hace en el panel web.</p>
-            {SITIO_WEB && (
-              <button onClick={() => window.open(`${SITIO_WEB}/admin/ventas/${order.id}`, "_blank")} className="mt-4 inline-flex items-center gap-2 rounded-full border border-ink/15 px-4 py-2 text-sm text-ink hover:border-gold">
-                <ExternalLink className="h-4 w-4" /> Abrir en el navegador
-              </button>
-            )}
+            <h2 className="mb-4 text-lg text-ink">Gestión de la venta</h2>
+            <OrderActions orderId={order.id} status={order.status} hasEmail={Boolean(customer?.email)} isPos={order.channel === "pos"} />
           </section>
         </div>
 
