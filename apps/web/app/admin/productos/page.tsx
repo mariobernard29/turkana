@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LiveRefresh } from "@/components/live-refresh";
 import { Plus } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchAll } from "@/lib/supabase/paginate";
+import { loadCategories as loadCats, loadProductsList, PRODUCT_STATUS_LABEL, PRODUCT_STATUSES, type ProductFilters } from "@turkana/core/admin-catalogo";
 import { CategoriesManager } from "@/components/admin/categories-manager";
 import { ProductsTable, type ProductRow } from "@/components/admin/products-table";
 import { ProductsExcel } from "@/components/admin/products-excel";
@@ -11,29 +11,13 @@ export const dynamic = "force-dynamic";
 
 // Filtros del lado del servidor: filtrar en el cliente filtraría un conjunto ya
 // truncado y el conteo mentiría.
-type Filters = { cat?: string; estado?: string; tienda?: string };
-const STATUSES = ["draft", "active", "archived"] as const;
-const STATUS_LABEL: Record<string, string> = { draft: "Borrador", active: "Activo", archived: "Archivado" };
+type Filters = ProductFilters;
+const STATUSES = PRODUCT_STATUSES;
+const STATUS_LABEL = PRODUCT_STATUS_LABEL;
 
 async function loadProducts(f: Filters): Promise<ProductRow[]> {
   try {
-    const db = createAdminClient();
-    // Traía 100 y decía "100 piezas en catálogo" con mil dadas de alta: no había
-    // forma de notar que faltaban. Ahora se recorre completo, por páginas.
-    return await fetchAll<ProductRow>((from, to) => {
-      let q = db
-        .from("products")
-        .select("id, name, sku, status, hidden_online, categories(name), product_variants(price_cents), product_images(id)")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false })
-        .range(from, to);
-      if (f.cat) q = q.eq("category_id", f.cat);
-      if (f.estado && (STATUSES as readonly string[]).includes(f.estado)) q = q.eq("status", f.estado);
-      // La tienda en línea se llena a mano: este filtro es para ir viendo qué ya salió.
-      if (f.tienda === "publicados") q = q.eq("hidden_online", false);
-      if (f.tienda === "ocultos") q = q.eq("hidden_online", true);
-      return q;
-    });
+    return (await loadProductsList(createAdminClient(), f)) as unknown as ProductRow[];
   } catch {
     return [];
   }
@@ -41,9 +25,7 @@ async function loadProducts(f: Filters): Promise<ProductRow[]> {
 
 async function loadCategories() {
   try {
-    const db = createAdminClient();
-    const { data } = await db.from("categories").select("id, name, slug, parent_id, hidden_online").is("deleted_at", null).order("name");
-    return (data as unknown as { id: string; name: string; slug: string; parent_id: string | null; hidden_online: boolean }[]) ?? [];
+    return await loadCats(createAdminClient());
   } catch {
     return [];
   }

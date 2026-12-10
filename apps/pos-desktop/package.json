@@ -1,0 +1,78 @@
+{
+  "name": "turkana-pos-desktop",
+  "productName": "Turkana POS",
+  "version": "0.1.1",
+  "private": true,
+  "author": "Turkana",
+  "description": "El punto de venta de Turkana para la PC del mostrador.",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "node build-electron.mjs && vite build && electron .",
+    "build": "node build-electron.mjs && vite build",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p .",
+    "dist": "node build-electron.mjs && vite build && electron-builder --win --publish never",
+    "release": "node preparar-release.mjs && node build-electron.mjs && vite build && electron-builder --win --publish always"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "@turkana/core": "*",
+    "@turkana/pos-ui": "*",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^0.445.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  },
+  "build": {
+    "appId": "mx.turkana.pos",
+    "productName": "Turkana POS",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/*.cjs",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Turkana POS",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mariobernard29",
+        "repo": "turkana",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1"
+  }
+}

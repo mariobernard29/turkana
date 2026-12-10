@@ -4,35 +4,16 @@ import { LiveRefresh } from "@/components/live-refresh";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatMXN } from "@/lib/utils";
 import { ORDER_STATUS_LABEL, ORDER_STATUS_STYLE } from "@/lib/orders";
+import { loadOrders as loadOrdersFrom, type OrderFilters, type OrderRow } from "@turkana/core/admin-ventas";
 
 export const dynamic = "force-dynamic";
 
-type Row = {
-  id: string;
-  order_number: string;
-  channel: string;
-  status: string;
-  total_cents: number;
-  created_at: string;
-  customers: { full_name: string } | { full_name: string }[] | null;
-};
-
-type Filters = { canal?: string; desde?: string; hasta?: string };
+type Row = OrderRow;
+type Filters = OrderFilters;
 
 async function loadOrders(f: Filters): Promise<Row[]> {
   try {
-    const db = createAdminClient();
-    let query = db
-      .from("orders")
-      .select("id, order_number, channel, status, total_cents, created_at, customers(full_name)")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (f.canal === "pos" || f.canal === "ecommerce") query = query.eq("channel", f.canal);
-    if (f.desde) query = query.gte("created_at", `${f.desde}T00:00:00`);
-    if (f.hasta) query = query.lte("created_at", `${f.hasta}T23:59:59`);
-    const { data } = await query;
-    return (data as unknown as Row[]) ?? [];
+    return await loadOrdersFrom(createAdminClient(), f);
   } catch {
     return [];
   }

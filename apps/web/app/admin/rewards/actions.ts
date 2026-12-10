@@ -1,64 +1,37 @@
 "use server";
 
+// Envolturas de la web sobre @turkana/core/admin-rewards (la misma lógica que
+// usa la caja de escritorio). Mandar el cupón por correo vive aquí: usa la
+// llave de Resend, que no sale del servidor.
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendCouponEmail, type CouponEmailData } from "@/lib/coupon-email";
+import * as rw from "@turkana/core/admin-rewards";
 
 type Res = { ok: boolean; error?: string };
 
-function genCode(): string {
-  const s = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let c = "TKN-";
-  for (let i = 0; i < 6; i++) c += s[Math.floor(Math.random() * s.length)];
-  return c;
+async function ctx() {
+  const staff = await requireStaff();
+  return { db: createAdminClient(), staffId: staff.id, role: staff.role };
 }
 
-export async function createCoupon(input: {
-  code?: string;
-  type: "order" | "product";
-  discountKind: "percent" | "amount";
-  discountValue: number;
-  productId?: string;
-  description?: string;
-}): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-
-  const value = input.discountKind === "percent" ? Math.round(input.discountValue) : Math.round(input.discountValue * 100);
-  if (!value || value <= 0) return { ok: false, error: "Valor de descuento inválido" };
-  if (input.discountKind === "percent" && value > 100) return { ok: false, error: "El porcentaje no puede superar 100" };
-  if (input.type === "product" && !input.productId) return { ok: false, error: "Selecciona el producto del cupón" };
-
-  const code = (input.code?.trim() || genCode()).toUpperCase();
-  const { error } = await db.from("coupons").insert({
-    code,
-    type: input.type,
-    discount_kind: input.discountKind,
-    discount_value: value,
-    product_id: input.type === "product" ? input.productId : null,
-    description: input.description || null,
-  });
-  if (error) return { ok: false, error: error.code === "23505" ? "Ese código ya existe" : error.message };
+export async function createCoupon(input: rw.CouponInput): Promise<Res> {
+  const r = await rw.createCoupon(await ctx(), input);
   revalidatePath("/admin/rewards");
-  return { ok: true };
+  return r;
 }
 
 export async function deleteCoupon(id: string): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-  const { error } = await db.from("coupons").delete().eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  const r = await rw.deleteCoupon(await ctx(), id);
   revalidatePath("/admin/rewards");
-  return { ok: true };
+  return r;
 }
 
 export async function toggleCoupon(id: string, active: boolean): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-  await db.from("coupons").update({ active }).eq("id", id);
+  const r = await rw.toggleCoupon(await ctx(), id, active);
   revalidatePath("/admin/rewards");
-  return { ok: true };
+  return r;
 }
 
 export async function sendCouponToMembers(couponId: string): Promise<{ ok: boolean; sent?: number; failed?: number; error?: string }> {

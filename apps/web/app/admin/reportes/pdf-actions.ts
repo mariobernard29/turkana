@@ -7,6 +7,7 @@
 // El contenido vive en lib/report-pdf.ts; aquí sólo se comprueba que quien pide
 // el archivo sea del personal.
 import { requireStaff } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { buildKpiPdf, buildPiecesPdf, type PdfRes } from "@/lib/report-pdf";
 import type { PiecesFilters, Range } from "@/lib/reports";
 
@@ -15,7 +16,7 @@ export type { PdfRes };
 /** Resumen del periodo: indicadores, vendedores, top de productos y métodos de pago. */
 export async function kpiReportPdf(range: Range, desde?: string, hasta?: string): Promise<PdfRes> {
   await requireStaff();
-  return buildKpiPdf(range, desde, hasta);
+  return buildKpiPdf(createAdminClient(), range, desde, hasta);
 }
 
 /** Detalle de piezas vendidas: un renglón por código, para contar contra inventario. */
@@ -26,5 +27,5 @@ export async function piecesReportPdf(
   filters: PiecesFilters,
 ): Promise<PdfRes> {
   await requireStaff();
-  return buildPiecesPdf(range, desde, hasta, filters);
+  return buildPiecesPdf(createAdminClient(), range, desde, hasta, filters);
 }

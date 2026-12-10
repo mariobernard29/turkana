@@ -73,12 +73,16 @@ export async function login(formData: FormData) {
   // de siempre: se distinguen por la arroba.
   const identifier = String(formData.get("identificador") ?? "").trim();
   const password = String(formData.get("password"));
-  const dest = String(formData.get("redirect") || "/admin");
+  // Sólo rutas de este sitio: "//otro.com" o "https://…" mandarían fuera.
+  const pedido = String(formData.get("redirect") || "");
+  const dest = pedido.startsWith("/") && !pedido.startsWith("//") && !pedido.includes("\\") ? pedido : "/admin";
 
   const porCorreo = identifier.includes("@");
   // El tipo va en la variable, no en la flecha: así TypeScript sabe que después
   // de fail() no se sigue ejecutando y no exige comprobar de nuevo el correo.
-  const fail: (msg: string) => never = (msg) => redirect(`/login?error=${encodeURIComponent(msg)}`);
+  // El destino se conserva: si no, tras un error la cajera del iPad acababa en /admin.
+  const volver = dest === "/admin" ? "" : `&redirect=${encodeURIComponent(dest)}`;
+  const fail: (msg: string) => never = (msg) => redirect(`/login?error=${encodeURIComponent(msg)}${volver}`);
 
   if (!porCorreo && !EMPLOYEE_CODE_RE.test(identifier)) {
     fail("Escribe tu número de empleado (4 dígitos) o tu correo");

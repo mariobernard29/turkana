@@ -41,7 +41,7 @@ declare
 begin
   -- ── Una persona de prueba, con horario de hoy ───────────────────────────
   insert into attendance_employees (full_name, code, pin_hash, active)
-  values ('Persona De Prueba', '999999', 'scrypt$00$00', true)
+  values ('Persona De Prueba', '999990', 'scrypt$00$00', true)
   returning id into v_emp;
 
   insert into attendance_schedules (employee_id, weekday, start_time, end_time)
@@ -116,7 +116,7 @@ begin
   -- vida real no puede existir. El índice de una sola entrada abierta lo impide,
   -- así que una entrada olvidada SIEMPRE es el último marcaje de esa persona.
   insert into attendance_employees (full_name, code, pin_hash, active)
-  values ('Otra Prueba', '999998', 'scrypt$00$00', true)
+  values ('Otra Prueba', '999991', 'scrypt$00$00', true)
   returning id into v_emp2;
 
   insert into attendance_records (employee_id, clock_in)
@@ -124,7 +124,6 @@ begin
   returning id into v_rec;
 
   v_res := attendance_punch(v_emp2);
-  v_res := attendance_punch(v_emp);
   if v_res->>'kind' <> 'in' then
     raise exception 'PRUEBA FALLÓ (4): con una entrada olvidada dio % y debía abrir una nueva', v_res;
   end if;

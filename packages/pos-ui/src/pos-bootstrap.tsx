@@ -70,7 +70,8 @@ export function PosBootstrap() {
     return () => window.removeEventListener("turkana-print", h);
   }, [refreshPrinter]);
   useEffect(() => {
-    const i = setInterval(() => { if (navigator.onLine) refreshPrinter(); }, 60000);
+    // Cada 3 min basta: también se consulta al imprimir (evento turkana-print).
+    const i = setInterval(() => { if (navigator.onLine) refreshPrinter(); }, 180_000);
     return () => clearInterval(i);
   }, [refreshPrinter]);
 
@@ -83,7 +84,10 @@ export function PosBootstrap() {
   }, [refresh]);
   useEffect(() => { if (online) flush(); }, [online, flush]);
   useEffect(() => {
-    const i = setInterval(() => { if (navigator.onLine) flush(); }, 15000);
+    // Al volver la red se vacía de inmediato (efecto de arriba). Esto es el
+    // respaldo para cuando hay red local pero la nube no contestó: antes cada
+    // 15 s, y sin la bandera de F3 cada vuelta con ventas en cola llamaba a Vercel.
+    const i = setInterval(() => { if (navigator.onLine) flush(); }, 60_000);
     return () => clearInterval(i);
   }, [flush]);
 
