@@ -447,7 +447,11 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > que exista la Edge Function `notify`, y el aviso al dashboard de un seguimiento por
 > WhatsApp no se crea con la sesión del personal (notifications sólo deja leer; va en
 > `0036`). Después reportes (indicadores, piezas, cortes, movimientos y sus PDF, que
-> ahora se arman en `core` sin APIs de Node). Siguen: ajustes y asistencia; el Excel del catálogo; y las
+> ahora se arman en `core` sin APIs de Node). Luego ajustes (cajas, impresoras, negocio,
+> contenido); escribir `app_settings` y crear avisos con la sesión pide la migración
+> `0045_ajustes_y_avisos_con_sesion.sql` (probada con `supabase/pruebas/ajustes_y_avisos.sql`,
+> pendiente de aplicar). Siguen: usuarios y permisos (necesitan `auth.admin`: Edge Function
+> `staff-auth`), asistencia; el Excel del catálogo; y las
 > escrituras con privilegio (cancelar venta, usuarios) por funciones de la base.
 
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).

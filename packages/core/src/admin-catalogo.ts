@@ -9,7 +9,7 @@ import type { Database } from "./database.types";
 import { slugify } from "./slug";
 import { fetchAll } from "./paginate";
 
-export type AdminCtx = { db: SupabaseClient<Database>; staffId: string; role?: string | null };
+export type AdminCtx = { db: SupabaseClient<Database>; staffId: string; role?: string | null; fullName?: string };
 type Ctx = AdminCtx;
 type Res = { ok: boolean; error?: string };
 

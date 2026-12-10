@@ -3,14 +3,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatStore } from "@/lib/dates";
 import { cashCutEmail, lowStockEmail, piezasQueBajaron } from "@turkana/core/admin-emails";
 import type { CashCutReport } from "@/lib/cash-report";
+import { parseAlertEmails } from "@turkana/core/admin-ajustes";
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 // Los correos de administración se guardan en una sola clave separados por coma,
 // así se admiten varios destinatarios sin cambiar el esquema.
-export function parseAlertEmails(value: string | null | undefined): string[] {
-  return (value ?? "").split(",").map((e) => e.trim()).filter(Boolean);
-}
+export { parseAlertEmails } from "@turkana/core/admin-ajustes";
 
 export async function getAlertConfig(): Promise<{ emails: string[]; threshold: number }> {
   try {

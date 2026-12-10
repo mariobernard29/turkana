@@ -124,6 +124,11 @@ del servidor.
 Reportes completos: indicadores, piezas vendidas, cortes (con "Imprimir corte")
 y monitor de movimientos. Los PDF se arman en la app misma con pdf-lib.
 
+Ajustes: cajas, impresoras (con página de prueba y la cola), parámetros del
+negocio y contenido de inicio. Sólo para administradores, como en la web. Guardar
+el negocio y el contenido pide la migración 0045 (escritura de `app_settings`).
+Usuarios, permisos, el correo de prueba y la ayuda se abren en el navegador.
+
 Los shims de `@/components/pos`, `@/lib/print-direct` y `@/lib/pos-plataforma`
 existen porque en la web esos módulos configuran el POS con lo de Next: si un
 componente del admin los importara tal cual, pisaría la configuración de la app.

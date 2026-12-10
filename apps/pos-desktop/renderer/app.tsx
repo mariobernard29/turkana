@@ -132,7 +132,7 @@ function Caja({ userId }: { userId: string }) {
     void window.turkana.local.leer(clave).then((g) => {
       const p = g?.valor as Perfil | string | undefined;
       if (typeof p === "string") setNombre(p);
-      else if (p) { setNombre(p.nombre); setRol(p.rol); ponerPersonal({ id: userId, role: p.rol }); }
+      else if (p) { setNombre(p.nombre); setRol(p.rol); ponerPersonal({ id: userId, role: p.rol, nombre: p.nombre }); }
     });
     void db.from("profiles").select("full_name, roles(key)").eq("id", userId).maybeSingle().then(({ data }) => {
       const d = data as { full_name: string; roles: { key: string } | { key: string }[] | null } | null;
@@ -141,7 +141,7 @@ function Caja({ userId }: { userId: string }) {
       const perfil: Perfil = { nombre: d.full_name, rol: r ?? null };
       setNombre(perfil.nombre);
       setRol(perfil.rol);
-      ponerPersonal({ id: userId, role: perfil.rol });
+      ponerPersonal({ id: userId, role: perfil.rol, nombre: perfil.nombre });
       void window.turkana.local.guardar(clave, perfil);
     });
   }, [userId]);
