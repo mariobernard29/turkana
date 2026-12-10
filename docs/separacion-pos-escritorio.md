@@ -414,6 +414,16 @@ Se instala en la PC **junto** al acceso directo del POS web.
 abierto como respaldo, tickets sin diálogo, y una prueba de 15 minutos sin internet con 3
 ventas que reaparecen **exactamente una vez** al reconectar.
 
+> **Avance (9 dic 2026):** arrancó `apps/pos-desktop` (Electron 45 + Vite 8). Ya hay:
+> entrar por `staff-auth`; sesión cifrada con `safeStorage` en `userData/session.enc`; la
+> caja del equipo en `userData/config.json`; elegir caja, abrir turno y cobrar con los
+> componentes de `pos-ui` y la carga de `core/pos-pantalla` (la misma que usa ahora la
+> web); impresión directa por TCP con una conexión a la vez, cola de respaldo y ticket
+> HTML sin diálogo; checador por la Edge Function. La app abre y pinta la entrada;
+> falta probar el resto con una cuenta real. Pendiente de F5: outbox en SQLite del
+> proceso principal, arranque sin internet, worker de la cola, instalador y updater.
+> Detalle en `apps/pos-desktop/README.md`.
+
 ### F6 · Admin dentro de Electron · 5–8 días (la fase más grande)
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).
 - **F6b** escrituras de catálogo e inventario (`productos/actions.ts`, las 619 líneas de

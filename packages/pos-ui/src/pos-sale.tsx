@@ -23,15 +23,8 @@ import { useOnline } from "./use-online";
 import { cacheProducts, getCachedProducts, enqueueSale, type CachedProduct } from "./offline/db";
 import { getDeviceId } from "./offline/device";
 
-export type PosSize = { variantId: string; talla: string; priceCents: number; stock: number; lowThreshold: number };
-export type PosProduct = {
-  productId: string;
-  name: string;
-  sku: string;
-  image: string | null;
-  categoryId: string | null;
-  sizes: PosSize[];
-};
+import type { PosProduct, PosSize } from "@turkana/core/pos-pantalla";
+export type { PosProduct, PosSize };
 // Tipo plano para selectores de apartados/devoluciones.
 export type PosVariant = { variantId: string; sku: string; name: string; priceCents: number };
 

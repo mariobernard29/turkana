@@ -1,0 +1,30 @@
+{
+  "name": "turkana-pos-desktop",
+  "productName": "Turkana POS",
+  "version": "0.1.0",
+  "private": true,
+  "description": "El punto de venta de Turkana para la PC del mostrador.",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "node build-electron.mjs && vite build && electron .",
+    "build": "node build-electron.mjs && vite build",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "@turkana/core": "*",
+    "@turkana/pos-ui": "*",
+    "lucide-react": "^0.445.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}

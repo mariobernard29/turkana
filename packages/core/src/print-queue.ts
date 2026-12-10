@@ -30,27 +30,28 @@ export type PrinterStatus = {
   stale: boolean;
 };
 
-type PrinterRow = { id: string; name: string; last_seen_at: string | null };
+type PrinterRow = { id: string; name: string; last_seen_at: string | null; host: string | null; port: number | null };
 
 // La impresora de esta caja, o la compartida. Con una sola impresora en la
-// tienda las dos cajas caen en la misma y sus tickets salen en el mostrador.
-async function resolvePrinter(db: DB, registerId: string | null): Promise<PrinterRow | null> {
+// tienda las dos cajas caen en la misma y sus tickets salen en el mostrador. La
+// caja de escritorio la usa además para saber a qué IP abrir el socket directo.
+export async function resolvePrinter(db: DB, registerId: string | null): Promise<PrinterRow | null> {
   if (registerId) {
     const { data } = await db
-      .from("printers").select("id, name, last_seen_at")
+      .from("printers").select("id, name, last_seen_at, host, port")
       .eq("register_id", registerId).eq("is_active", true)
       .limit(1).maybeSingle();
     if (data) return data as unknown as PrinterRow;
   }
 
   const { data: def } = await db
-    .from("printers").select("id, name, last_seen_at")
+    .from("printers").select("id, name, last_seen_at, host, port")
     .eq("is_active", true).eq("is_default", true)
     .limit(1).maybeSingle();
   if (def) return def as unknown as PrinterRow;
 
   const { data: first } = await db
-    .from("printers").select("id, name, last_seen_at")
+    .from("printers").select("id, name, last_seen_at, host, port")
     .eq("is_active", true).order("created_at").limit(1).maybeSingle();
   return (first as unknown as PrinterRow) ?? null;
 }
@@ -127,7 +128,7 @@ export async function enqueuePrintJob(
   input: EnqueueInput,
 ): Promise<EnqueueResult> {
   const printer = input.printerId
-    ? ((await db.from("printers").select("id, name, last_seen_at").eq("id", input.printerId).maybeSingle()).data as unknown as PrinterRow | null)
+    ? ((await db.from("printers").select("id, name, last_seen_at, host, port").eq("id", input.printerId).maybeSingle()).data as unknown as PrinterRow | null)
     : await resolvePrinter(db, ctx.registerId);
 
   if (!printer) return { ok: false, reason: "sin-impresora" };
