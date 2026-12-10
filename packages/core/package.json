@@ -11,6 +11,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "pdf-lib": "^1.17.1",
     "tailwind-merge": "^2.5.2"
   },

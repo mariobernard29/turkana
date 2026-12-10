@@ -1,23 +1,23 @@
-// El Excel del catálogo todavía corre en el servidor de la web (ExcelJS del lado
-// de Node). Mientras se pasa, la app lo dice en vez de fallar callada.
-const EN_LA_WEB = "La importación y exportación por Excel todavía se hace en el panel web.";
+// Pareja de app/admin/productos/excel-actions.ts para la caja de escritorio:
+// la misma lógica de core, con la sesión de quien entró (la RLS pide
+// inventario.ajustar para escribir el catálogo). ExcelJS corre aquí en su
+// versión de navegador.
+import * as xl from "@turkana/core/admin-excel";
+import type { ImportSummary, ParsedProduct, ParseResult } from "@turkana/core/admin-excel";
+import { ctx } from "../../../personal";
 
-export type ImportSummary = {
-  creados: number; actualizados: number; sinCambios: number; variantesNuevas: number;
-  piezasCargadas: number; categoriasCreadas: string[]; avisos: string[];
-};
-export type ParsedProduct = { slug: string; head: Record<string, unknown>; rows: Record<string, unknown>[] };
-export type ParseResult = { ok: boolean; error?: string; productos: ParsedProduct[]; filas: number; avisos: string[] };
+export type { ImportSummary, ParsedProduct, ParseResult };
 
-const vacio = (): ImportSummary => ({ creados: 0, actualizados: 0, sinCambios: 0, variantesNuevas: 0, piezasCargadas: 0, categoriasCreadas: [], avisos: [] });
-
-export async function exportProductsExcel(): Promise<{ ok: boolean; error?: string; fileBase64?: string; fileName?: string }> {
-  return { ok: false, error: EN_LA_WEB };
+export async function exportProductsExcel() {
+  return xl.exportProductsExcel(ctx());
 }
-export async function parseProductsExcel(_fileBase64: string): Promise<ParseResult> {
-  return { ok: false, error: EN_LA_WEB, productos: [], filas: 0, avisos: [] };
+export async function parseProductsExcel(fileBase64: string): Promise<ParseResult> {
+  return xl.parseProductsExcel(ctx(), fileBase64);
 }
-export async function importProductsChunk(_productos: ParsedProduct[]): Promise<{ ok: boolean; error?: string } & ImportSummary> {
-  return { ok: false, error: EN_LA_WEB, ...vacio() };
+export async function importProductsChunk(productos: ParsedProduct[]) {
+  return xl.importProductsChunk(ctx(), productos);
 }
-export async function logProductsImport(_resumen: ImportSummary, _filas: number): Promise<void> {}
+export async function logProductsImport(resumen: ImportSummary, filas: number): Promise<void> {
+  // La bitácora la escribe sólo el servidor; desde aquí es de cortesía.
+  try { await xl.logProductsImport(ctx(), resumen, filas); } catch { /* sin bitácora */ }
+}
