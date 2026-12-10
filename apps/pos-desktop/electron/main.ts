@@ -9,6 +9,11 @@ import { join } from "node:path";
 import { writeFileSync } from "node:fs";
 import { almacenSesion, cambiarConfig, leerConfig, type Config } from "./almacen";
 import { imprimir, probar } from "./impresora";
+import { kv, outbox, type EstadoOp } from "./local";
+
+// Sólo para desarrollo: otra carpeta de datos, para probar sin tocar la sesión,
+// la caja ni la cola de ventas de la instalación de verdad.
+if (process.env.TURKANA_DATOS) app.setPath("userData", process.env.TURKANA_DATOS);
 
 // Una sola instancia: dos ventanas del POS en la misma PC se pelearían la
 // impresora y podrían abrir el mismo turno dos veces.
@@ -30,6 +35,9 @@ function crearVentana() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // La ventana vacía la cola de ventas sin conexión aunque esté minimizada:
+      // sin esto Chromium frena sus temporizadores en segundo plano.
+      backgroundThrottling: false,
     },
   });
 
@@ -135,7 +143,23 @@ ipcMain.handle("impresora:probar", async (_e, host: string, port: number) => {
   }
 });
 
+// ── Base local (electron/local.ts) ──────────────────────────────────────────
+ipcMain.handle("local:outbox:poner", (_e, op) => outbox.poner(op));
+ipcMain.handle("local:outbox:pendientes", () => outbox.pendientes());
+ipcMain.handle("local:outbox:marcar", (_e, id: string, status: EstadoOp, error?: string) => outbox.marcar(id, status, error));
+ipcMain.handle("local:outbox:conteo", () => outbox.conteo());
+// Sólo estas claves: la ventana no puede usar la base local como almacén libre.
+const CLAVES = /^(catalogo|pantalla:[0-9a-f-]{36}|perfil:[0-9a-f-]{36})$/;
+ipcMain.handle("local:kv:guardar", (_e, clave: string, valor: unknown) => {
+  if (!CLAVES.test(String(clave))) throw new Error(`Clave no permitida: ${clave}`);
+  kv.guardar(clave, valor);
+});
+ipcMain.handle("local:kv:leer", (_e, clave: string) => (CLAVES.test(String(clave)) ? kv.leer(clave) : null));
+
 ipcMain.handle("app:version", () => app.getVersion());
 
-app.whenReady().then(crearVentana);
+app.whenReady().then(() => {
+  try { outbox.limpiar(); } catch (e) { console.warn("[local] no se pudo limpiar la cola:", e); }
+  crearVentana();
+});
 app.on("window-all-closed", () => app.quit());

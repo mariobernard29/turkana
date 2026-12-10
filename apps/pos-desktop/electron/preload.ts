@@ -17,6 +17,17 @@ const turkana = {
       ipcRenderer.invoke("impresora:imprimir", host, port, b64),
     probar: (host: string, port: number): Promise<boolean> => ipcRenderer.invoke("impresora:probar", host, port),
   },
+  local: {
+    outbox: {
+      poner: (op: object): Promise<void> => ipcRenderer.invoke("local:outbox:poner", op),
+      pendientes: (): Promise<unknown[]> => ipcRenderer.invoke("local:outbox:pendientes"),
+      marcar: (id: string, status: string, error?: string): Promise<void> =>
+        ipcRenderer.invoke("local:outbox:marcar", id, status, error),
+      conteo: (): Promise<{ pending: number; conflict: number }> => ipcRenderer.invoke("local:outbox:conteo"),
+    },
+    guardar: (clave: string, valor: unknown): Promise<void> => ipcRenderer.invoke("local:kv:guardar", clave, valor),
+    leer: (clave: string): Promise<{ valor: unknown; guardado: string } | null> => ipcRenderer.invoke("local:kv:leer", clave),
+  },
   version: (): Promise<string> => ipcRenderer.invoke("app:version"),
 };
 

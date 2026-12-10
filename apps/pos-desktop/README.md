@@ -13,14 +13,20 @@ npm run dev -w apps/pos-desktop
 ```
 
 `npm run dev` compila el proceso principal (esbuild), la ventana (Vite) y abre
-la app. `TURKANA_CAPTURA=foto.png` toma una foto de la ventana al cargar y la
-cierra (para revisar la interfaz sin estar frente a la pantalla).
+la app. Para desarrollo:
+
+- `TURKANA_DATOS=carpeta` usa otra carpeta de datos (sesión, caja, cola), para
+  probar sin tocar la de la instalación de verdad.
+- `TURKANA_CAPTURA=foto.png` toma una foto de la ventana al cargar y la cierra
+  (para revisar la interfaz sin estar frente a la pantalla).
 
 ## Cómo está repartido
 
 - `electron/main.ts` — ventana, una sola instancia, y el puente con la ventana.
 - `electron/almacen.ts` — la sesión cifrada con DPAPI (`session.enc`) y qué caja
   es el equipo (`config.json`), en la carpeta de datos del usuario.
+- `electron/local.ts` — SQLite (`node:sqlite`, sin módulos nativos) en
+  `turkana.db`: la cola de ventas sin conexión y lo último que se cargó.
 - `electron/impresora.ts` — ESC/POS directo al 9100, con una sola conexión a la
   vez. La IP sale de la tabla `printers`.
 - `electron/preload.ts` — lo único que la ventana puede pedir: `window.turkana`.
@@ -35,11 +41,20 @@ cierra (para revisar la interfaz sin estar frente a la pantalla).
 3. Si tampoco, el ticket HTML sale **sin diálogo** por la impresora
    predeterminada de Windows; sólo si no hay ninguna se muestra el diálogo.
 
+## Sin internet
+
+- Las ventas sin conexión van a `turkana.db`, no a IndexedDB: sobreviven a
+  cerrar la app y a que alguien limpie datos del navegador. Una venta que no esté
+  confirmada no se borra nunca; las confirmadas se limpian al mes.
+- Cada vez que carga la caja guarda una copia (turno, catálogo, existencias). Si
+  la app abre sin internet, trabaja con esa copia y lo dice en una franja arriba.
+- Si el token venció sin red, no saca a la cajera: sigue con la sesión guardada y
+  la renueva al volver la conexión.
+- Al volver la conexión la cola se vacía sola, con el mismo `client_op_id`: una
+  venta no se cobra dos veces aunque se reintente.
+
 ## Lo que todavía no está (F5)
 
-- Ventas sin conexión en SQLite del proceso principal: por ahora se usa la
-  misma cola de IndexedDB que la web, que en Electron funciona igual.
-- Abrir sin internet con el catálogo de ayer (la carga inicial necesita red).
 - El worker de la cola de impresión dentro de la app (sigue el agente).
 - Instalador (electron-builder) y actualizaciones automáticas.
 - Fuentes de la marca empaquetadas (usa las del sistema).

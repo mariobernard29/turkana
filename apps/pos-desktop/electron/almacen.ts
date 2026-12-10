@@ -23,33 +23,47 @@ function escribir(nombre: string, datos: string | Buffer) {
 }
 
 // ── Sesión ──────────────────────────────────────────────────────────────────
-let sesion: Record<string, string> | null = null;
+// Con la API asíncrona de safeStorage: la síncrona está en desuso y no sigue la
+// rotación de llave de Electron 45 (con ella una sesión guardada dejó de poder
+// leerse entre un arranque y otro). Si al leer pide re-cifrar, se re-guarda.
+let sesion: Promise<Record<string, string>> | null = null;
+let escritura: Promise<void> = Promise.resolve();
 
-function cargarSesion(): Record<string, string> {
-  if (sesion) return sesion;
-  sesion = {};
-  const f = ruta("session.enc");
-  if (existsSync(f) && safeStorage.isEncryptionAvailable()) {
+function cargarSesion(): Promise<Record<string, string>> {
+  sesion ??= (async () => {
+    const f = ruta("session.enc");
+    if (!existsSync(f) || !(await safeStorage.isAsyncEncryptionAvailable())) return {};
     try {
-      sesion = JSON.parse(safeStorage.decryptString(readFileSync(f)));
+      const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(readFileSync(f));
+      const datos = JSON.parse(result) as Record<string, string>;
+      if (shouldReEncrypt) void guardarSesion(datos);
+      return datos;
     } catch (e) {
+      // Se aparta, no se borra, por si hay que averiguar qué pasó. La cajera
+      // sólo tiene que volver a entrar.
       console.warn("[almacen] no se pudo leer la sesión guardada; se pedirá entrar de nuevo:", e);
-      sesion = {};
+      try { renameSync(f, ruta("session.enc.ilegible")); } catch { /* ya no está */ }
+      return {};
     }
-  }
-  return sesion!;
+  })();
+  return sesion;
 }
 
-function guardarSesion() {
-  // Sin cifrado disponible, la sesión vive sólo en memoria: nunca en claro en disco.
-  if (!safeStorage.isEncryptionAvailable()) return;
-  escribir("session.enc", safeStorage.encryptString(JSON.stringify(sesion ?? {})));
+// Una escritura a la vez y en orden: dos cambios seguidos de la sesión (renovar
+// el token y guardar el usuario) no deben pisarse al revés.
+function guardarSesion(datos: Record<string, string>): Promise<void> {
+  escritura = escritura.then(async () => {
+    // Sin cifrado disponible, la sesión vive sólo en memoria: nunca en claro en disco.
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) return;
+    escribir("session.enc", await safeStorage.encryptStringAsync(JSON.stringify(datos)));
+  }).catch((e) => console.warn("[almacen] no se pudo guardar la sesión:", e));
+  return escritura;
 }
 
 export const almacenSesion = {
-  get: (k: string): string | null => cargarSesion()[k] ?? null,
-  set: (k: string, v: string) => { cargarSesion()[k] = v; guardarSesion(); },
-  remove: (k: string) => { delete cargarSesion()[k]; guardarSesion(); },
+  get: async (k: string): Promise<string | null> => (await cargarSesion())[k] ?? null,
+  set: async (k: string, v: string) => { const d = await cargarSesion(); d[k] = v; await guardarSesion(d); },
+  remove: async (k: string) => { const d = await cargarSesion(); delete d[k]; await guardarSesion(d); },
 };
 
 // ── Configuración del equipo ────────────────────────────────────────────────

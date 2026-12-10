@@ -2,7 +2,8 @@
 // apps/web/lib/pos-plataforma.tsx, sin interruptor: aquí todo va por
 // pos-client, con la sesión de la cajera.
 import { useEffect, useMemo, useRef } from "react";
-import { configurarPos, type PosRouter } from "@turkana/pos-ui/plataforma";
+import { configurarPos, type AlmacenSinConexion, type PosRouter } from "@turkana/pos-ui/plataforma";
+import type { CachedProduct, OutboxOp } from "@turkana/pos-ui/offline/tipos";
 import type { PosApi } from "@turkana/pos-ui/api";
 import * as cliente from "@turkana/core/pos-client";
 import { resolvePrinter } from "@turkana/core/print-queue";
@@ -124,7 +125,22 @@ function Image({ src, alt, fill, className }: { src: string; alt: string; fill?:
   return <img src={src} alt={alt} className={className} style={estilo} loading="lazy" />;
 }
 
+// La cola sin conexión y el catálogo en caché van a SQLite, en el proceso
+// principal (electron/local.ts), no a IndexedDB: una venta cobrada sin internet
+// es dinero que ya está en el cajón, y no puede depender de que nadie limpie los
+// datos del navegador.
+const avisarCola = () => window.dispatchEvent(new Event("turkana-outbox"));
+const almacen: AlmacenSinConexion = {
+  cacheProducts: (ps) => window.turkana.local.guardar("catalogo", ps),
+  getCachedProducts: async () => ((await window.turkana.local.leer("catalogo"))?.valor as CachedProduct[] | undefined) ?? [],
+  enqueueSale: async (op) => { await window.turkana.local.outbox.poner(op); avisarCola(); },
+  getPendingOps: async () => (await window.turkana.local.outbox.pendientes()) as OutboxOp[],
+  markOp: async (id, status, error) => { await window.turkana.local.outbox.marcar(id, status, error); avisarCola(); },
+  statusCounts: () => window.turkana.local.outbox.conteo(),
+};
+
 configurarPos({
+  almacen,
   api,
   useRouter,
   useLiveRefresh,

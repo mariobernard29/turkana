@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["electron", "renderer", "vite.config.ts"]
+  "include": ["electron", "renderer", "vite.config.mts"]
 }

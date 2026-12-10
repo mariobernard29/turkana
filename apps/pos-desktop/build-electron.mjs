@@ -1,5 +1,5 @@
 // Compila el proceso principal y el preload (TypeScript → CommonJS). La ventana
-// la arma Vite (vite.config.ts).
+// la arma Vite (vite.config.mts).
 import { build } from "esbuild";
 
 const comun = { bundle: true, platform: "node", format: "cjs", target: "node22", external: ["electron"], sourcemap: true, logLevel: "info" };

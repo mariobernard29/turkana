@@ -25,3 +25,17 @@ export const db: SupabaseClient<Database> = createClient<Database>(SUPABASE_URL,
     detectSessionInUrl: false,
   },
 });
+
+// La sesión tal como quedó guardada, sin pasar por supabase-js: sirve para
+// seguir trabajando sin internet cuando el token ya venció y no se puede
+// renovar. Devuelve el id de la cajera, o null.
+const CLAVE_SESION = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+export async function sesionGuardada(): Promise<string | null> {
+  try {
+    const crudo = await window.turkana.sesion.get(CLAVE_SESION);
+    const s = crudo ? (JSON.parse(crudo) as { user?: { id?: string }; refresh_token?: string }) : null;
+    return s?.refresh_token && s.user?.id ? s.user.id : null;
+  } catch {
+    return null;
+  }
+}

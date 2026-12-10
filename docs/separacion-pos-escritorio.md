@@ -420,8 +420,10 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > componentes de `pos-ui` y la carga de `core/pos-pantalla` (la misma que usa ahora la
 > web); impresión directa por TCP con una conexión a la vez, cola de respaldo y ticket
 > HTML sin diálogo; checador por la Edge Function. La app abre y pinta la entrada;
-> falta probar el resto con una cuenta real. Pendiente de F5: outbox en SQLite del
-> proceso principal, arranque sin internet, worker de la cola, instalador y updater.
+> falta probar el resto con una cuenta real. Después: la cola sin conexión y una copia
+> de la última carga en SQLite del proceso principal (`node:sqlite`), y arranque sin
+> internet con esa copia, aunque el token haya vencido. Pendiente de F5: worker de la
+> cola, instalador y updater.
 > Detalle en `apps/pos-desktop/README.md`.
 
 ### F6 · Admin dentro de Electron · 5–8 días (la fase más grande)
