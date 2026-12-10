@@ -457,9 +457,8 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > `core/attendance-data.ts` y `core/admin-asistencia.ts`). Luego cancelar una venta y corregir
 > sus formas de pago: la migración `0046_cancelar_venta.sql` (`pos_sale_cancel` y
 > `pos_sale_update_payments`, una transacción cada una; probada con
-> `supabase/pruebas/cancelar_venta.sql`, **pendiente de aplicar en producción**). Hasta que se
-> aplique, la web sigue cancelando con sus pasos de siempre; después se pasa a llamar la misma
-> función. Sigue: el Excel del catálogo.
+> `supabase/pruebas/cancelar_venta.sql`, aplicada en producción el 2026-12-10). La web y la app
+> llaman las mismas funciones desde `core/admin-ventas.ts`. Sigue: el Excel del catálogo.
 
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).
 - **F6b** escrituras de catálogo e inventario (`productos/actions.ts`, las 619 líneas de
