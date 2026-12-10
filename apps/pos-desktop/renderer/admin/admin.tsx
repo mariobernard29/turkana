@@ -11,6 +11,7 @@ import { Inventario, ProductoEditar, ProductoNuevo, Productos } from "./catalogo
 import { Apartados, Cliente, Clientes, Creditos } from "./clientes";
 import { Perforacion, PerforacionNueva, Perforaciones } from "./perforaciones";
 import { Rewards } from "./rewards";
+import { Cortes, Movimientos, Piezas, Reportes } from "./reportes";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -51,6 +52,10 @@ export function Admin({ ruta, rol }: { ruta: string; rol: string | null }) {
   else if (camino === "/admin/perforaciones/nueva") contenido = <PerforacionNueva />;
   else if (perforacion) contenido = <Perforacion id={perforacion[1]} />;
   else if (camino === "/admin/rewards") contenido = <Rewards />;
+  else if (camino === "/admin/reportes") contenido = <Reportes params={params} />;
+  else if (camino === "/admin/reportes/piezas") contenido = <Piezas params={params} />;
+  else if (camino === "/admin/reportes/cortes") contenido = <Cortes params={params} />;
+  else if (camino === "/admin/reportes/movimientos") contenido = <Movimientos params={params} />;
   else if (camino.startsWith("/admin/asistencia") && rol !== "super_admin") contenido = <p className="text-sm text-muted">Sólo el super admin ve la asistencia.</p>;
   else contenido = <TodaviaEnLaWeb ruta={ruta} titulo={item?.label ?? "Admin"} />;
 

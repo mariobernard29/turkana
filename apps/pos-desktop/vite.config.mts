@@ -21,6 +21,8 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: [
       { find: /^@\/app\/(.*)$/, replacement: aqui("./renderer/acciones/$1") },
+      { find: /^@\/lib\/print-direct$/, replacement: aqui("./renderer/shims/print-direct.ts") },
+      { find: /^@\/lib\/pos-plataforma$/, replacement: aqui("./renderer/shims/pos-plataforma.ts") },
       { find: /^@\/components\/pos$/, replacement: aqui("./renderer/shims/components-pos.ts") },
       { find: /^@\/lib\/supabase\/client$/, replacement: aqui("./renderer/shims/supabase-client.ts") },
       { find: /^next\/navigation$/, replacement: aqui("./renderer/shims/next-navigation.ts") },

@@ -121,6 +121,12 @@ Perforaciones (lista, ficha, alta, seguimiento por WhatsApp) y Rewards (crear,
 pausar y borrar cupones) también. Lo que manda correo (seguimiento de una
 perforación, cupón a los miembros) sigue en la web: la llave de Resend no sale
 del servidor.
+Reportes completos: indicadores, piezas vendidas, cortes (con "Imprimir corte")
+y monitor de movimientos. Los PDF se arman en la app misma con pdf-lib.
+
+Los shims de `@/components/pos`, `@/lib/print-direct` y `@/lib/pos-plataforma`
+existen porque en la web esos módulos configuran el POS con lo de Next: si un
+componente del admin los importara tal cual, pisaría la configuración de la app.
 El Excel del catálogo, cancelar
 ventas y las demás secciones se abren en el navegador (`VITE_SITIO_WEB`).
 

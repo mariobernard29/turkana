@@ -446,8 +446,8 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > perforaciones y rewards; los correos (seguimientos, cupones) siguen en la web hasta
 > que exista la Edge Function `notify`, y el aviso al dashboard de un seguimiento por
 > WhatsApp no se crea con la sesión del personal (notifications sólo deja leer; va en
-> `0036`). Siguen:
-> reportes, ajustes y asistencia; el Excel del catálogo; y las
+> `0036`). Después reportes (indicadores, piezas, cortes, movimientos y sus PDF, que
+> ahora se arman en `core` sin APIs de Node). Siguen: ajustes y asistencia; el Excel del catálogo; y las
 > escrituras con privilegio (cancelar venta, usuarios) por funciones de la base.
 
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).

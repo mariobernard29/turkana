@@ -13,6 +13,8 @@
     "baseUrl": ".",
     "paths": {
       "@/app/*": ["./renderer/acciones/*"],
+      "@/lib/print-direct": ["renderer/shims/print-direct.ts"],
+      "@/lib/pos-plataforma": ["renderer/shims/pos-plataforma.ts"],
       "@/components/pos": ["renderer/shims/components-pos.ts"],
       "@/lib/supabase/client": ["./renderer/shims/supabase-client.ts"],
       "next/navigation": ["./renderer/shims/next-navigation.ts"],
