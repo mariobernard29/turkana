@@ -7,6 +7,7 @@ import { navegar, partirRuta } from "../eventos";
 import { TodaviaEnLaWeb } from "./comun";
 import { Dashboard } from "./dashboard";
 import { Venta, Ventas } from "./ventas";
+import { Inventario, ProductoEditar, ProductoNuevo, Productos } from "./catalogo";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -29,9 +30,14 @@ export function Admin({ ruta, rol }: { ruta: string; rol: string | null }) {
 
   let contenido: React.ReactNode;
   const venta = camino.match(/^\/admin\/ventas\/([0-9a-f-]{36})$/);
+  const producto = camino.match(/^\/admin\/productos\/([0-9a-f-]{36})$/);
   if (camino === "/admin") contenido = <Dashboard />;
   else if (camino === "/admin/ventas") contenido = <Ventas params={params} />;
   else if (venta) contenido = <Venta id={venta[1]} />;
+  else if (camino === "/admin/productos") contenido = <Productos params={params} />;
+  else if (camino === "/admin/productos/nuevo") contenido = <ProductoNuevo />;
+  else if (producto) contenido = <ProductoEditar id={producto[1]} />;
+  else if (camino === "/admin/inventario") contenido = <Inventario />;
   else if (camino.startsWith("/admin/asistencia") && rol !== "super_admin") contenido = <p className="text-sm text-muted">Sólo el super admin ve la asistencia.</p>;
   else contenido = <TodaviaEnLaWeb ruta={ruta} titulo={item?.label ?? "Admin"} />;
 

@@ -19,6 +19,8 @@ import { cargarCaja } from "./plataforma";
 import { alNavegar, alRefrescar, navegar } from "./eventos";
 import { BarraImpresion } from "./barra-impresion";
 import { Admin } from "./admin/admin";
+import { ponerPersonal } from "./personal";
+import { fijarRutaActual } from "./shims/next-navigation";
 import { Login } from "./login";
 import { iniciarColaImpresion } from "./cola-impresion";
 
@@ -117,19 +119,20 @@ function Caja({ userId }: { userId: string }) {
   useEffect(() => {
     void cargar();
     const a = alRefrescar(() => void cargar());
-    const b = alNavegar(setRuta);
+    const b = alNavegar((r) => { fijarRutaActual(r); setRuta(r); });
     const alVolver = () => void cargar();
     window.addEventListener("online", alVolver);
     return () => { a(); b(); window.removeEventListener("online", alVolver); };
   }, [cargar]);
 
   useEffect(() => {
+    ponerPersonal({ id: userId, role: null }); // el rol llega en cuanto se lee el perfil
     const clave = `perfil:${userId}`;
     type Perfil = { nombre: string; rol: string | null };
     void window.turkana.local.leer(clave).then((g) => {
       const p = g?.valor as Perfil | string | undefined;
       if (typeof p === "string") setNombre(p);
-      else if (p) { setNombre(p.nombre); setRol(p.rol); }
+      else if (p) { setNombre(p.nombre); setRol(p.rol); ponerPersonal({ id: userId, role: p.rol }); }
     });
     void db.from("profiles").select("full_name, roles(key)").eq("id", userId).maybeSingle().then(({ data }) => {
       const d = data as { full_name: string; roles: { key: string } | { key: string }[] | null } | null;
@@ -138,6 +141,7 @@ function Caja({ userId }: { userId: string }) {
       const perfil: Perfil = { nombre: d.full_name, rol: r ?? null };
       setNombre(perfil.nombre);
       setRol(perfil.rol);
+      ponerPersonal({ id: userId, role: perfil.rol });
       void window.turkana.local.guardar(clave, perfil);
     });
   }, [userId]);

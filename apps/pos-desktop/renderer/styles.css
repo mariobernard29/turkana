@@ -2,6 +2,8 @@
 /* Los componentes del POS vienen del paquete compartido: Tailwind tiene que leerlos. */
 @source "../../../packages/pos-ui/src";
 @source "./";
+/* Las pantallas del admin web que la app reutiliza tal cual. */
+@source "../../web/components/admin";
 
 /* El mismo brandbook que la web (apps/web/app/globals.css). Las fuentes de la
    web vienen de Google; aquí no se depende de internet para pintar, así que se

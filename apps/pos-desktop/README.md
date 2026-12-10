@@ -96,10 +96,26 @@ La cola se vacía mientras haya una sesión abierta y la caja elegida.
 
 ## Admin
 
-`renderer/admin/`: las mismas rutas que la web (`/admin/…`). Ya están en la app
-el dashboard y ventas (lista con filtros, detalle y reimpresión). Las demás
-pantallas, y lo que cambia una venta (cancelar, corregir pagos, correos), se
-abren en el navegador (`VITE_SITIO_WEB`) mientras se pasan (F6).
+`renderer/admin/`: las mismas rutas que la web (`/admin/…`). Las pantallas son
+**los mismos componentes del admin web** (`apps/web/components/admin`), sin
+copiarlos: `vite.config.mts` y `tsconfig.json` redirigen sus imports.
+
+- `@/app/…/actions` (server actions en la web) → `renderer/acciones/…`: las
+  mismas funciones, llamando a la lógica de `@turkana/core/admin-*` con la
+  sesión de quien entró. La RLS decide (escribir el catálogo pide
+  `inventario.ajustar`).
+- `next/link`, `next/image`, `next/navigation` → `renderer/shims/`.
+- `@/lib/supabase/client` → el cliente de la app; `@/…` → `apps/web/…`.
+
+Para pasar otra sección: mover lo que hace su server action y su página a
+`packages/core/src/admin-<sección>.ts` (recibe `ctx`), dejar la server action
+como envoltura, escribir su pareja en `renderer/acciones/` y una pantalla que
+cargue los datos y pinte el componente web.
+
+Ya están: dashboard, ventas (lista, detalle, reimprimir), productos (lista,
+filtros, categorías, alta y edición con fotos, publicar en la tienda) e
+inventario (entradas, salidas y ajustes). El Excel del catálogo, cancelar
+ventas y las demás secciones se abren en el navegador (`VITE_SITIO_WEB`).
 
 ## Pruebas con sesión
 

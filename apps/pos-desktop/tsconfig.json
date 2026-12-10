@@ -9,7 +9,16 @@
     "skipLibCheck": true,
     "noEmit": true,
     "isolatedModules": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@/app/*": ["./renderer/acciones/*"],
+      "@/lib/supabase/client": ["./renderer/shims/supabase-client.ts"],
+      "next/navigation": ["./renderer/shims/next-navigation.ts"],
+      "next/link": ["./renderer/shims/next-link.tsx"],
+      "next/image": ["./renderer/shims/next-image.tsx"],
+      "@/*": ["../web/*"]
+    }
   },
   "include": ["electron", "renderer", "vite.config.mts"]
 }
