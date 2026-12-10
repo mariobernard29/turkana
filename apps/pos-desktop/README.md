@@ -138,8 +138,15 @@ reporte por correo se manda desde la web.
 Los shims de `@/components/pos`, `@/lib/print-direct` y `@/lib/pos-plataforma`
 existen porque en la web esos módulos configuran el POS con lo de Next: si un
 componente del admin los importara tal cual, pisaría la configuración de la app.
-El Excel del catálogo, cancelar
-ventas y las demás secciones se abren en el navegador (`VITE_SITIO_WEB`).
+
+Ventas: cancelar una venta y corregir sus formas de pago (sólo administradores)
+usan las funciones de la base de la migración 0046, las mismas que la web.
+Cambiar el estado de un pedido en línea y mandar correos o guías al cliente se
+abren en el navegador (`VITE_SITIO_WEB`).
+
+Excel del catálogo: exportar e importar corren en la app con la versión de
+navegador de ExcelJS (`core/admin-excel.ts`). Desde la app la carga no se anota
+en la bitácora (`audit_logs`), porque la RLS no deja escribirla al personal.
 
 ## Pruebas con sesión
 
@@ -149,8 +156,7 @@ siembra su sesión en una carpeta `TURKANA_DATOS` aparte, y
 `TURKANA_CAPTURA_JS="window.__navegar('/admin/ventas')"` cambia de pantalla
 antes de la foto.
 
-## Lo que todavía no está (F5)
+## Lo que todavía no está
 
 - Firma de código (quita el aviso de SmartScreen).
-- Fuentes de la marca empaquetadas (usa las del sistema).
 - Quitar el agente de impresión de la PC una vez que la app lo reemplace (F8).

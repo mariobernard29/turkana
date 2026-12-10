@@ -12,7 +12,7 @@ import { slugify } from "./slug";
 import type { TablesUpdate } from "./database.types";
 import { MAIN_LOCATION_KEY } from "./inventory";
 import type { AdminCtx } from "./admin-catalogo";
-import { bytesABase64 } from "./report-pdf";
+import { base64ABytes, bytesABase64 } from "./bytes";
 import {
   PRODUCT_COLUMNS, PRODUCT_LEVEL_KEYS, CREATE_DEFAULTS, EXAMPLE_ROWS,
   clean, columnForHeader, norm, parseCount, parseNumber, splitList,
@@ -33,12 +33,6 @@ function requireCatalogStaff(ctx: AdminCtx) {
   return { error: null, staff: { id: ctx.staffId } };
 }
 
-function base64ABytes(b64: string): Uint8Array {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? v[0] ?? null : v);
 

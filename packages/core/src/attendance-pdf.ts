@@ -6,7 +6,7 @@ import {
   dayStatus, formatDayKey, formatMinutes, formatTime,
   type AttendanceReport,
 } from "./attendance";
-import { bytesABase64, type PdfRes } from "./report-pdf";
+import { bytesABase64, type PdfRes } from "./bytes";
 
 export function attendancePeriodText(fromKey: string, toKey: string): string {
   const a = formatStoreDate(fromKey);

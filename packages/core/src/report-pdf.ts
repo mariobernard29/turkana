@@ -15,14 +15,8 @@ import {
 /** Un PDF listo para bajar: los bytes y el nombre con que se guarda. */
 type Db = SupabaseClient<Database>;
 
-/** base64 sin Buffer: corre igual en Node (web) y en el navegador (escritorio). */
-export function bytesABase64(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-
-export type PdfRes = { ok: boolean; error?: string; fileBase64?: string; fileName?: string };
+import { bytesABase64, type PdfRes } from "./bytes";
+export { bytesABase64, type PdfRes };
 
 const CANAL_LABEL: Record<string, string> = { pos: "Mostrador", ecommerce: "Tienda en línea" };
 

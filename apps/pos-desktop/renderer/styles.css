@@ -6,12 +6,11 @@
 /* Las pantallas del admin web que la app reutiliza tal cual. */
 @source "../../web/components/admin";
 
-/* El mismo brandbook que la web (apps/web/app/globals.css). Las fuentes de la
-   web vienen de Google; aquí no se depende de internet para pintar, así que se
-   usan las del sistema hasta empaquetarlas con la app. */
+/* El mismo brandbook que la web (apps/web/app/globals.css). Las fuentes van
+   empaquetadas con la app (main.tsx), así que pintan igual sin internet. */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
 
   --color-cream: #faf8f5;
   --color-sand: #f0ebe3;
