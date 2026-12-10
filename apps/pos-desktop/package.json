@@ -1,7 +1,7 @@
 {
   "name": "turkana-pos-desktop",
   "productName": "Turkana POS",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "author": "Turkana",
   "description": "El punto de venta de Turkana para la PC del mostrador.",
