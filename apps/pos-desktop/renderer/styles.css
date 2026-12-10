@@ -1,6 +1,7 @@
 @import "tailwindcss";
 /* Los componentes del POS vienen del paquete compartido: Tailwind tiene que leerlos. */
 @source "../../../packages/pos-ui/src";
+@source "../../../packages/core/src";
 @source "./";
 /* Las pantallas del admin web que la app reutiliza tal cual. */
 @source "../../web/components/admin";
