@@ -8,6 +8,7 @@ import { TodaviaEnLaWeb } from "./comun";
 import { Dashboard } from "./dashboard";
 import { Venta, Ventas } from "./ventas";
 import { Inventario, ProductoEditar, ProductoNuevo, Productos } from "./catalogo";
+import { Apartados, Cliente, Clientes, Creditos } from "./clientes";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -31,6 +32,7 @@ export function Admin({ ruta, rol }: { ruta: string; rol: string | null }) {
   let contenido: React.ReactNode;
   const venta = camino.match(/^\/admin\/ventas\/([0-9a-f-]{36})$/);
   const producto = camino.match(/^\/admin\/productos\/([0-9a-f-]{36})$/);
+  const cliente = camino.match(/^\/admin\/clientes\/([0-9a-f-]{36})$/);
   if (camino === "/admin") contenido = <Dashboard />;
   else if (camino === "/admin/ventas") contenido = <Ventas params={params} />;
   else if (venta) contenido = <Venta id={venta[1]} />;
@@ -38,6 +40,10 @@ export function Admin({ ruta, rol }: { ruta: string; rol: string | null }) {
   else if (camino === "/admin/productos/nuevo") contenido = <ProductoNuevo />;
   else if (producto) contenido = <ProductoEditar id={producto[1]} />;
   else if (camino === "/admin/inventario") contenido = <Inventario />;
+  else if (camino === "/admin/clientes") contenido = <Clientes params={params} />;
+  else if (camino === "/admin/clientes/apartados") contenido = <Apartados />;
+  else if (camino === "/admin/clientes/creditos") contenido = <Creditos />;
+  else if (cliente) contenido = <Cliente id={cliente[1]} />;
   else if (camino.startsWith("/admin/asistencia") && rol !== "super_admin") contenido = <p className="text-sm text-muted">Sólo el super admin ve la asistencia.</p>;
   else contenido = <TodaviaEnLaWeb ruta={ruta} titulo={item?.label ?? "Admin"} />;
 

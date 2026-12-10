@@ -114,7 +114,10 @@ cargue los datos y pinte el componente web.
 
 Ya están: dashboard, ventas (lista, detalle, reimprimir), productos (lista,
 filtros, categorías, alta y edición con fotos, publicar en la tienda) e
-inventario (entradas, salidas y ajustes). El Excel del catálogo, cancelar
+inventario (entradas, salidas y ajustes), clientes (lista, ficha, apartados y
+créditos). Cancelar un apartado desde la app usa `pos_layaway_cancel`
+(migración 0044): mientras no esté aplicada, la app lo dice y se hace en la web.
+El Excel del catálogo, cancelar
 ventas y las demás secciones se abren en el navegador (`VITE_SITIO_WEB`).
 
 ## Pruebas con sesión

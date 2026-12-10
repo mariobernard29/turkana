@@ -439,7 +439,10 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > inventario, reusando **tal cual** los componentes de `apps/web/components/admin` (alias
 > de Vite: las server actions se cambian por `renderer/acciones/` sobre
 > `core/admin-catalogo` y `core/admin-inventario`). Los movimientos de inventario ahora
-> comparan y cambian la existencia (no pisan una venta hecha en medio). Siguen: clientes,
+> comparan y cambian la existencia (no pisan una venta hecha en medio). Luego clientes,
+> apartados y créditos; cancelar un apartado con la sesión del personal pide la
+> migración `0044_cancelar_apartado.sql` (todo en una transacción; probada con
+> `supabase/pruebas/cancelar_apartado.sql`, pendiente de aplicar). Siguen:
 > perforaciones, rewards, reportes, ajustes y asistencia; el Excel del catálogo; y las
 > escrituras con privilegio (cancelar venta, usuarios) por funciones de la base.
 
