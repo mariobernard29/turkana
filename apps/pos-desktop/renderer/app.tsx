@@ -23,6 +23,7 @@ import { ponerPersonal } from "./personal";
 import { fijarRutaActual } from "./shims/next-navigation";
 import { Login } from "./login";
 import { iniciarColaImpresion } from "./cola-impresion";
+import { AVISO_SIN_ROL, rolDelToken } from "@turkana/core/token-rol";
 
 type Venta = {
   caja: { id: string; name: string }; turno: string;
@@ -39,11 +40,16 @@ type Pantalla =
 export function App() {
   // undefined = todavía no se sabe; null = hay que entrar.
   const [usuario, setUsuario] = useState<string | null | undefined>(undefined);
+  const [sinRol, setSinRol] = useState(false);
 
   useEffect(() => {
     const revisar = async () => {
       const { data, error } = await db.auth.getSession();
-      if (data.session) { setUsuario(data.session.user.id); return; }
+      if (data.session) {
+        setSinRol(!rolDelToken(data.session.access_token));
+        setUsuario(data.session.user.id);
+        return;
+      }
       // Sin internet y con el token vencido, supabase-js no puede renovarlo y
       // contesta "sin sesión", pero la deja guardada. Sacar a la cajera a la
       // pantalla de entrada justo cuando no hay red la dejaría sin cobrar: se
@@ -53,7 +59,7 @@ export function App() {
     };
     void revisar();
     const { data } = db.auth.onAuthStateChange((evento, s) => {
-      if (s) setUsuario(s.user.id);
+      if (s) { setSinRol(!rolDelToken(s.access_token)); setUsuario(s.user.id); }
       else if (evento === "SIGNED_OUT") setUsuario(null);
     });
     const alVolver = () => void revisar();
@@ -63,6 +69,14 @@ export function App() {
 
   if (usuario === undefined) return <div className="h-screen bg-[#e6e2da]" />;
   if (!usuario) return <Login />;
+  if (sinRol) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[#e6e2da] p-10 text-center">
+        <p className="max-w-lg text-ink">{AVISO_SIN_ROL}</p>
+        <button onClick={() => void db.auth.signOut()} className="bg-ink px-5 py-2 text-sm uppercase tracking-wider text-cream">Salir</button>
+      </div>
+    );
+  }
   return <Caja userId={usuario} />;
 }
 

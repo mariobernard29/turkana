@@ -317,6 +317,9 @@ idempotente por `client_op_id`.
 canje de Rewards, devoluciones, cambios y el corte de caja. Todos necesitan saldo
 autoritativo del servidor. La interfaz debe deshabilitar esos botones con un mensaje claro
 cuando no hay red; hoy el comportamiento es ambiguo.
+> **Hecho (10 dic 2026):** apartados, fiado y Rewards ya estaban apagados sin red; ahora el
+> menú de la venta también apaga gastos/ingresos, cambios, resguardo/precorte, corte y
+> asistencia, con "necesita internet" a la vista. Lo comparten la web, `/caja` y la app.
 
 ---
 
@@ -549,6 +552,9 @@ falso y **todas las consultas devuelven 0 filas sin error**: el POS se vería *v
 decodificar el JWT y abortar con un mensaje explícito si falta `user_role`; agregar esa
 comprobación a `/api/health`; y documentar el registro del hook en `BACKEND_SETUP.md`,
 porque hoy no es reproducible desde las migraciones.
+> **Hecho (10 dic 2026):** `core/token-rol.ts` lee el claim; la app de escritorio y `/caja`
+> se niegan a abrir la caja sin él y dicen qué revisar. El registro del hook está en
+> `supabase/README.md`. `/api/health` no lo comprueba: sin sesión no hay token que leer.
 
 **2. Quitar `service_role` rompe lo que hoy se salta la RLS.** Ya está inventariado
 contra la base de producción. Lo que **deniega** —y por tanto se puede nombrar aquí sin

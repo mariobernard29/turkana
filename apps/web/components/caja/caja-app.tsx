@@ -22,6 +22,7 @@ import {
   horasDeTurnoLargo, loadPickerRegisters, loadPos, loadRegister,
   type PickerRegister, type PosProduct,
 } from "@turkana/core/pos-pantalla";
+import { AVISO_SIN_ROL, rolDelToken } from "@turkana/core/token-rol";
 import { alNavegar, alRefrescar, db, navegar } from "@/lib/caja-plataforma";
 
 // Los mismos de lib/auth.ts (que es de servidor y no se puede importar aquí).
@@ -54,6 +55,7 @@ type Perfil = { id: string; nombre: string; rol: string | null };
 export function CajaApp() {
   // undefined = todavía no se sabe.
   const [perfil, setPerfil] = useState<Perfil | null | undefined>(undefined);
+  const [sinRol, setSinRol] = useState(false);
 
   useEffect(() => {
     const revisar = async () => {
@@ -63,6 +65,7 @@ export function CajaApp() {
       // sigue guardada: se sigue cobrando a la cola y se renueva al volver la red.
       if (!id && error && isAuthRetryableFetchError(error)) id = leer<Perfil>("caja:perfil")?.valor.id ?? null;
       if (!id) { window.location.replace(ENTRAR); return; }
+      if (data.session && !rolDelToken(data.session.access_token)) { setSinRol(true); return; }
 
       const guardado = leer<Perfil>("caja:perfil")?.valor;
       if (guardado?.id === id) setPerfil(guardado);
@@ -81,6 +84,14 @@ export function CajaApp() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  if (sinRol) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[#e6e2da] p-10 text-center">
+        <p className="max-w-lg text-ink">{AVISO_SIN_ROL}</p>
+        <button onClick={() => void db().auth.signOut()} className="bg-ink px-5 py-2 text-sm uppercase tracking-wider text-cream">Salir</button>
+      </div>
+    );
+  }
   if (perfil === undefined) return <div className="h-screen bg-[#e6e2da]" />;
   if (perfil && perfil.rol && !STAFF_ROLES.includes(perfil.rol)) {
     return (
