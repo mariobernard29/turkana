@@ -20,6 +20,7 @@ import { CajaPanel } from "./caja-panel";
 import { CashEntryModal } from "./cash-entry-modal";
 import { PaymentCalculator } from "./payment-calculator";
 import { useOnline } from "./use-online";
+import { ACCIONES_CON_RED, useAccionCaja } from "./acciones-caja";
 import { cacheProducts, getCachedProducts, enqueueSale, type CachedProduct } from "./offline/db";
 import { getDeviceId } from "./offline/device";
 
@@ -118,6 +119,26 @@ export function PosSale({
   const productStock = (p: PosProduct) => p.sizes.reduce((n, s) => n + Math.max(0, sizeStock(s)), 0);
   const productMinPrice = (p: PosProduct) => Math.min(...p.sizes.map((s) => s.priceCents));
   const productMultiPrice = (p: PosProduct) => new Set(p.sizes.map((s) => s.priceCents)).size > 1;
+
+  // Lo que piden la barra de arriba y las teclas F de la app de escritorio.
+  // Mismas reglas que el menú: sin internet sólo se puede vender.
+  useAccionCaja((accion) => {
+    setShowMenu(false);
+    if (ACCIONES_CON_RED.has(accion) && !navigator.onLine) {
+      setError("Sin internet: eso vuelve al regresar la conexión. Mientras, sólo ventas.");
+      return;
+    }
+    ({
+      gasto: () => setShowCashEntry(true),
+      caja: () => setShowCaja(true),
+      corte: () => setShowClose(true),
+      cuentas: () => setShowAccounts(true),
+      cambios: () => setShowReturns(true),
+      descuento: () => setShowDiscount(true),
+      servicio: () => setShowService(true),
+      calculadora: () => setShowCalc(true),
+    })[accion]();
+  });
 
   // Lista plana de variantes para apartados/devoluciones.
   const flatVariants: PosVariant[] = useMemo(

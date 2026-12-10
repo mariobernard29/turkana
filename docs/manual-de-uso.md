@@ -125,6 +125,30 @@ Si varias personas se turnan en el **mismo** equipo durante el día, eso no es u
 
 **Nunca uses la misma caja en dos equipos.** Si la computadora y la tableta eligen la misma, comparten fondo y corte, y el efectivo deja de cuadrar.
 
+### Accesos rápidos de la barra de arriba (aplicación de la computadora)
+
+En la barra negra de arriba hay cinco menús: **Caja**, **Impresora**, **Ventas**, **Reportes** y **Catálogo**. Tócalo y elige; no hace falta pasar por el Admin.
+
+- **Caja:** calculadora, gasto o ingreso de efectivo, resguardo y precorte, apartados y crédito, cambios, descuento, servicio y corte. Abren la misma ventana que el botón **Menú** de la pantalla de venta. Sólo funcionan con el turno abierto, y sin internet sólo la calculadora, el descuento y el servicio.
+- **Impresora:** reimprimir el último ticket, reimprimir una venta por su folio, página de prueba y configurar impresoras.
+- **Ventas:** las de hoy, las de mostrador de hoy, los pedidos en línea, apartados, créditos y clientes.
+- **Reportes:** el de hoy, de 7 días o del mes, piezas vendidas, cortes y movimientos de caja.
+- **Catálogo:** productos, nuevo producto, inventario y perforaciones.
+
+Las más usadas también tienen tecla:
+
+| Tecla | Qué hace |
+|---|---|
+| F1 | Ir a cobrar |
+| F2 | Calculadora de pago |
+| F3 | Gasto o ingreso de efectivo |
+| F4 | Resguardo / precorte |
+| F6 | Apartados y crédito |
+| F7 | Cambios y devoluciones |
+| F8 | Corte de caja |
+| F9 | Reimprimir el último ticket |
+| Mayús + F9 | Reimprimir una venta por folio |
+
 ---
 
 ## 4. Vender

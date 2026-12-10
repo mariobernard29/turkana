@@ -4,7 +4,7 @@
 // (@turkana/core/pos-pantalla) y los mismos componentes (@turkana/pos-ui).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { Clock, LayoutDashboard, LogOut, Wallet, WifiOff } from "lucide-react";
+import { Clock, LayoutDashboard, LogOut, WifiOff } from "lucide-react";
 import { PosBootstrap } from "@turkana/pos-ui/pos-bootstrap";
 import { PosRegisterPicker } from "@turkana/pos-ui/pos-register-picker";
 import { PosOpen } from "@turkana/pos-ui/pos-open";
@@ -18,6 +18,7 @@ import { db, sesionGuardada } from "./supabase";
 import { cargarCaja } from "./plataforma";
 import { alNavegar, alRefrescar, navegar } from "./eventos";
 import { BarraImpresion } from "./barra-impresion";
+import { MenuRapido } from "./menu-rapido";
 import { Admin } from "./admin/admin";
 import { ponerPersonal } from "./personal";
 import { fijarRutaActual } from "./shims/next-navigation";
@@ -169,15 +170,17 @@ function Caja({ userId }: { userId: string }) {
   return (
     <div className="flex h-screen flex-col bg-[#e6e2da]">
       <header className="flex items-center justify-between bg-ink px-5 py-3 text-cream">
-        <div className="flex flex-col leading-none">
-          <span className="font-serif text-xl tracking-wide text-white">TURKANA</span>
-          <span className="mt-0.5 text-[10px] uppercase tracking-[0.3em] text-gold">{nombreCaja ?? "POS"}</span>
+        <div className="flex items-center gap-6">
+          <button onClick={() => navegar("/pos")} className="flex flex-col text-left leading-none" title="Ir a cobrar (F1)">
+            <span className="font-serif text-xl tracking-wide text-white">TURKANA</span>
+            <span className="mt-0.5 text-[10px] uppercase tracking-[0.3em] text-gold">{nombreCaja ?? "POS"}</span>
+          </button>
+          <MenuRapido turnoAbierto={pantalla.tipo === "venta"} />
         </div>
         <div className="flex items-center gap-4">
           <PosBootstrap />
           <span className="text-sm text-cream/70">{nombre}</span>
           {[
-            { href: "/pos", label: "Caja", icon: Wallet, activo: ruta === "/pos" },
             { href: "/admin", label: "Admin", icon: LayoutDashboard, activo: ruta.startsWith("/admin") },
             { href: "/pos/asistencia", label: "Asistencia", icon: Clock, activo: ruta.startsWith("/pos/asistencia") },
           ].map(({ href, label, icon: Icon, activo }) => (

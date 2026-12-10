@@ -6,12 +6,18 @@
 // · Reimprimir una venta por su folio.
 // · Página de prueba.
 // · La cola: lo que el iPad o la web mandaron y no ha salido, con "reintentar".
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Printer, RotateCcw, Search, FileText, ListOrdered, X } from "lucide-react";
 import { printReceipt } from "@turkana/pos-ui/print-direct";
 import { loadOrderByNumber, normalizarFolio, receiptFromOrder } from "@turkana/core/admin-ventas";
 import { db } from "./supabase";
 import { imprimirDirecto, impresoraDeLaCaja, ultimoTicket, type UltimoTicket } from "./plataforma";
+
+/** Lo que el menú "Impresora" de arriba le pide a esta barra. */
+export type AccionImpresora = "ultimo" | "venta" | "prueba";
+export function pedirAccionImpresora(a: AccionImpresora) {
+  window.dispatchEvent(new CustomEvent<AccionImpresora>("turkana-impresora-accion", { detail: a }));
+}
 
 type Estado = { nombre: string | null; contesta: boolean | null; pendientes: number; fallidos: number };
 
@@ -107,6 +113,20 @@ export function BarraImpresion() {
       setFolio("");
     });
   };
+
+  // El menú de arriba y las teclas F llegan por aquí.
+  const acciones = useRef({ reimprimirUltimo, prueba });
+  acciones.current = { reimprimirUltimo, prueba };
+  useEffect(() => {
+    const h = (e: Event) => {
+      const a = (e as CustomEvent<AccionImpresora>).detail;
+      if (a === "ultimo") void acciones.current.reimprimirUltimo();
+      else if (a === "prueba") void acciones.current.prueba();
+      else setBuscando(true);
+    };
+    window.addEventListener("turkana-impresora-accion", h);
+    return () => window.removeEventListener("turkana-impresora-accion", h);
+  }, []);
 
   const reintentarFallidos = () => conOcupado(async () => {
     const imp = await impresoraDeLaCaja();

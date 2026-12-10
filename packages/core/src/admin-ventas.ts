@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, TablesUpdate } from "./database.types";
 import type { ReceiptData } from "./receipt-layout";
 import { formatMXN } from "./utils";
+import { storeDayRange } from "./dates";
 
 type DB = SupabaseClient<Database>;
 type One<T> = T | T[] | null;
@@ -32,8 +33,11 @@ export async function loadOrders(db: DB, f: OrderFilters = {}): Promise<OrderRow
     .order("created_at", { ascending: false })
     .limit(200);
   if (f.canal === "pos" || f.canal === "ecommerce") q = q.eq("channel", f.canal);
-  if (f.desde) q = q.gte("created_at", `${f.desde}T00:00:00`);
-  if (f.hasta) q = q.lte("created_at", `${f.hasta}T23:59:59`);
+  // Días de la tienda, no de UTC: "T00:00:00" sin zona corría el día 7 horas y
+  // dejaba fuera lo vendido en la tarde-noche.
+  const DIA = /^\d{4}-\d{2}-\d{2}$/;
+  if (f.desde && DIA.test(f.desde)) q = q.gte("created_at", storeDayRange(f.desde).from.toISOString());
+  if (f.hasta && DIA.test(f.hasta)) q = q.lt("created_at", storeDayRange(f.hasta).to.toISOString());
   if (f.folio?.trim()) q = q.ilike("order_number", `%${f.folio.trim()}%`);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
