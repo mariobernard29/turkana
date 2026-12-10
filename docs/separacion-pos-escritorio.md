@@ -430,6 +430,15 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 > Detalle en `apps/pos-desktop/README.md`.
 
 ### F6 · Admin dentro de Electron · 5–8 días (la fase más grande)
+
+> **Avance (9 dic 2026):** en `apps/pos-desktop/renderer/admin/` ya hay barra lateral con
+> las mismas rutas, dashboard y ventas (lista, detalle, reimprimir), con loaders
+> compartidos en `core/admin-dashboard` y `core/admin-ventas` que también usa la web.
+> Probado con un usuario de prueba (rol gerente) contra producción: lee con su sesión y
+> la RLS deja ver lo mismo. Lo demás abre la web en el navegador. Siguen: productos,
+> inventario, clientes, reportes, ajustes y asistencia, y las escrituras con privilegio
+> (cancelar venta, usuarios) por funciones de la base.
+
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).
 - **F6b** escrituras de catálogo e inventario (`productos/actions.ts`, las 619 líneas de
   `excel-actions.ts`). Los permisos ya están comprobados: `admin` y `super_admin` tienen

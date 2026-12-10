@@ -4,7 +4,7 @@
 // (@turkana/core/pos-pantalla) y los mismos componentes (@turkana/pos-ui).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { Clock, LogOut, WifiOff } from "lucide-react";
+import { Clock, LayoutDashboard, LogOut, Wallet, WifiOff } from "lucide-react";
 import { PosBootstrap } from "@turkana/pos-ui/pos-bootstrap";
 import { PosRegisterPicker } from "@turkana/pos-ui/pos-register-picker";
 import { PosOpen } from "@turkana/pos-ui/pos-open";
@@ -16,7 +16,9 @@ import {
 } from "@turkana/core/pos-pantalla";
 import { db, sesionGuardada } from "./supabase";
 import { cargarCaja } from "./plataforma";
-import { alNavegar, alRefrescar, navegar, type Vista } from "./eventos";
+import { alNavegar, alRefrescar, navegar } from "./eventos";
+import { BarraImpresion } from "./barra-impresion";
+import { Admin } from "./admin/admin";
 import { Login } from "./login";
 import { iniciarColaImpresion } from "./cola-impresion";
 
@@ -72,8 +74,10 @@ async function hayConexion(): Promise<boolean> {
 
 function Caja({ userId }: { userId: string }) {
   const [pantalla, setPantalla] = useState<Pantalla>({ tipo: "cargando" });
-  const [vista, setVista] = useState<Vista>("pos");
+  // La pantalla, con las mismas rutas de la web: /pos, /pos/asistencia, /admin/…
+  const [ruta, setRuta] = useState("/pos");
   const [nombre, setNombre] = useState("");
+  const [rol, setRol] = useState<string | null>(null);
   const cargando = useRef(false);
 
   const cargar = useCallback(async () => {
@@ -113,7 +117,7 @@ function Caja({ userId }: { userId: string }) {
   useEffect(() => {
     void cargar();
     const a = alRefrescar(() => void cargar());
-    const b = alNavegar(setVista);
+    const b = alNavegar(setRuta);
     const alVolver = () => void cargar();
     window.addEventListener("online", alVolver);
     return () => { a(); b(); window.removeEventListener("online", alVolver); };
@@ -121,10 +125,20 @@ function Caja({ userId }: { userId: string }) {
 
   useEffect(() => {
     const clave = `perfil:${userId}`;
-    void window.turkana.local.leer(clave).then((g) => { if (g) setNombre(g.valor as string); });
-    void db.from("profiles").select("full_name").eq("id", userId).maybeSingle().then(({ data }) => {
-      const n = (data as { full_name: string } | null)?.full_name;
-      if (n) { setNombre(n); void window.turkana.local.guardar(clave, n); }
+    type Perfil = { nombre: string; rol: string | null };
+    void window.turkana.local.leer(clave).then((g) => {
+      const p = g?.valor as Perfil | string | undefined;
+      if (typeof p === "string") setNombre(p);
+      else if (p) { setNombre(p.nombre); setRol(p.rol); }
+    });
+    void db.from("profiles").select("full_name, roles(key)").eq("id", userId).maybeSingle().then(({ data }) => {
+      const d = data as { full_name: string; roles: { key: string } | { key: string }[] | null } | null;
+      if (!d) return;
+      const r = Array.isArray(d.roles) ? d.roles[0]?.key : d.roles?.key;
+      const perfil: Perfil = { nombre: d.full_name, rol: r ?? null };
+      setNombre(perfil.nombre);
+      setRol(perfil.rol);
+      void window.turkana.local.guardar(clave, perfil);
     });
   }, [userId]);
 
@@ -144,14 +158,21 @@ function Caja({ userId }: { userId: string }) {
         <div className="flex items-center gap-4">
           <PosBootstrap />
           <span className="text-sm text-cream/70">{nombre}</span>
-          <button onClick={() => navegar("asistencia")} className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-cream/60 transition-colors hover:text-cream">
-            <Clock className="h-4 w-4" strokeWidth={1.5} /> Asistencia
-          </button>
+          {[
+            { href: "/pos", label: "Caja", icon: Wallet, activo: ruta === "/pos" },
+            { href: "/admin", label: "Admin", icon: LayoutDashboard, activo: ruta.startsWith("/admin") },
+            { href: "/pos/asistencia", label: "Asistencia", icon: Clock, activo: ruta.startsWith("/pos/asistencia") },
+          ].map(({ href, label, icon: Icon, activo }) => (
+            <button key={href} onClick={() => navegar(href)} className={`flex items-center gap-1.5 text-xs uppercase tracking-wider transition-colors ${activo ? "text-gold" : "text-cream/60 hover:text-cream"}`}>
+              <Icon className="h-4 w-4" strokeWidth={1.5} /> {label}
+            </button>
+          ))}
           <button onClick={() => void db.auth.signOut()} className="flex items-center gap-1.5 text-sm text-cream/60 transition-colors hover:text-cream">
             <LogOut className="h-4 w-4" strokeWidth={1.5} /> Salir
           </button>
         </div>
       </header>
+      <BarraImpresion />
       {pantalla.tipo === "venta" && pantalla.guardadaEl && (
         <div className="flex items-center justify-center gap-2 bg-amber-100 px-4 py-1.5 text-xs text-amber-900">
           <WifiOff className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -160,7 +181,9 @@ function Caja({ userId }: { userId: string }) {
         </div>
       )}
       <div className="min-h-0 flex-1">
-        {vista === "asistencia" ? <AttendanceKiosk /> : <Contenido pantalla={pantalla} reintentar={cargar} />}
+        {ruta.startsWith("/admin") ? <Admin ruta={ruta} rol={rol} />
+          : ruta.startsWith("/pos/asistencia") ? <AttendanceKiosk />
+          : <Contenido pantalla={pantalla} reintentar={cargar} />}
       </div>
     </div>
   );

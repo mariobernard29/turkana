@@ -12,6 +12,7 @@
 import { buildReceipt, DOC_TITLES, docType, type ReceiptData } from "@turkana/core/escpos";
 import { printReceiptHTML } from "@turkana/core/print";
 import { enqueuePrint } from "./api";
+import { plataforma } from "./plataforma";
 
 export type PrintOutcome = {
   ok: boolean;
@@ -45,8 +46,9 @@ export async function printReceipt(
   data: ReceiptData,
   opts?: { sessionId?: string },
 ): Promise<PrintOutcome> {
-  // Sin red no hay cola que valga: el navegador es la única salida.
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+  // Sin red no hay cola que valga: el navegador es la única salida. Salvo que
+  // la app imprima por la red de la tienda (Electron), que no necesita internet.
+  if (typeof navigator !== "undefined" && navigator.onLine === false && !plataforma().impresionLocal) {
     printReceiptHTML(data);
     return { ok: true, fallback: true };
   }

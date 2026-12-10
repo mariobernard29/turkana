@@ -67,7 +67,7 @@ export const almacenSesion = {
 };
 
 // ── Configuración del equipo ────────────────────────────────────────────────
-export type Config = { registerId: string | null; deviceId: string | null };
+export type Config = { registerId: string | null; deviceId: string | null; autoarranqueConfigurado?: boolean };
 
 let config: Config | null = null;
 

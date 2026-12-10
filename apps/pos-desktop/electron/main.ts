@@ -4,7 +4,7 @@
 // .rpc(), va en la ventana (renderer), con el JWT de la cajera y bajo RLS; si
 // toca disco, la red local o la impresora, va aquí. La llave de servicio no
 // existe en esta app.
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, shell, Tray } from "electron";
 import { join } from "node:path";
 import { writeFileSync } from "node:fs";
 import { almacenSesion, cambiarConfig, leerConfig, type Config } from "./almacen";
@@ -21,6 +21,38 @@ if (process.env.TURKANA_DATOS) app.setPath("userData", process.env.TURKANA_DATOS
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let ventana: BrowserWindow | null = null;
+let bandeja: Tray | null = null;
+// Cerrar la ventana NO cierra la app: se esconde en la bandeja y sigue
+// imprimiendo los tickets del iPad. Sólo "Salir" del menú de la bandeja (o
+// apagar la PC) la cierra de verdad.
+let saliendo = false;
+
+function mostrar() {
+  if (!ventana) return;
+  if (ventana.isMinimized()) ventana.restore();
+  ventana.show();
+  ventana.focus();
+}
+
+function crearBandeja() {
+  const icono = nativeImage.createFromPath(join(__dirname, "..", "dist", "icono.png")).resize({ width: 16, height: 16 });
+  bandeja = new Tray(icono);
+  bandeja.setToolTip("Turkana POS · imprimiendo tickets del mostrador");
+  bandeja.setContextMenu(Menu.buildFromTemplate([
+    { label: "Abrir Turkana POS", click: mostrar },
+    { type: "separator" },
+    {
+      label: "Abrir al encender la PC",
+      type: "checkbox",
+      checked: app.getLoginItemSettings().openAtLogin,
+      enabled: app.isPackaged,
+      click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, args: ["--oculta"] }),
+    },
+    { type: "separator" },
+    { label: "Salir (deja de imprimir los tickets del iPad)", click: () => { saliendo = true; app.quit(); } },
+  ]));
+  bandeja.on("click", mostrar);
+}
 
 function crearVentana() {
   ventana = new BrowserWindow({
@@ -31,6 +63,7 @@ function crearVentana() {
     title: "Turkana POS",
     backgroundColor: "#e6e2da",
     autoHideMenuBar: true,
+    show: !process.argv.includes("--oculta"),
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -73,6 +106,12 @@ function crearVentana() {
     }, 900);
   });
 
+  ventana.on("close", (e) => {
+    if (saliendo || process.env.TURKANA_CAPTURA) return;
+    e.preventDefault();
+    ventana?.hide();
+  });
+
   ventana.webContents.on("will-navigate", (e, url) => {
     if (!url.startsWith("file://")) e.preventDefault();
   });
@@ -86,6 +125,12 @@ function crearVentana() {
   if (captura) {
     ventana.webContents.once("did-finish-load", () => {
       setTimeout(async () => {
+        // TURKANA_CAPTURA_JS: un poco de JavaScript antes de la foto (navegar a una
+        // pantalla, abrir un menú). Sólo con TURKANA_CAPTURA, sólo en desarrollo.
+        if (process.env.TURKANA_CAPTURA_JS && !app.isPackaged) {
+          await ventana!.webContents.executeJavaScript(process.env.TURKANA_CAPTURA_JS).catch((e) => console.warn(e));
+          await new Promise((r) => setTimeout(r, Number(process.env.TURKANA_CAPTURA_JS_MS ?? 3000)));
+        }
         const img = await ventana!.webContents.capturePage();
         writeFileSync(captura, img.toPNG());
         app.quit();
@@ -95,11 +140,8 @@ function crearVentana() {
   }
 }
 
-app.on("second-instance", () => {
-  if (!ventana) return;
-  if (ventana.isMinimized()) ventana.restore();
-  ventana.focus();
-});
+app.on("second-instance", mostrar);
+app.on("before-quit", () => { saliendo = true; });
 
 // ── Puente con la ventana ───────────────────────────────────────────────────
 // Sólo direcciones de la red local, y sólo puertos de impresora: si algo se
@@ -150,7 +192,7 @@ ipcMain.handle("local:outbox:pendientes", () => outbox.pendientes());
 ipcMain.handle("local:outbox:marcar", (_e, id: string, status: EstadoOp, error?: string) => outbox.marcar(id, status, error));
 ipcMain.handle("local:outbox:conteo", () => outbox.conteo());
 // Sólo estas claves: la ventana no puede usar la base local como almacén libre.
-const CLAVES = /^(catalogo|pantalla:[0-9a-f-]{36}|perfil:[0-9a-f-]{36})$/;
+const CLAVES = /^(catalogo|impresora|ultimo-ticket|pantalla:[0-9a-f-]{36}|perfil:[0-9a-f-]{36})$/;
 ipcMain.handle("local:kv:guardar", (_e, clave: string, valor: unknown) => {
   if (!CLAVES.test(String(clave))) throw new Error(`Clave no permitida: ${clave}`);
   kv.guardar(clave, valor);
@@ -161,7 +203,16 @@ ipcMain.handle("app:version", () => app.getVersion());
 
 app.whenReady().then(() => {
   try { outbox.limpiar(); } catch (e) { console.warn("[local] no se pudo limpiar la cola:", e); }
+  // La primera vez que se instala, que abra sola al encender la PC: la cola de
+  // impresión del iPad depende de que esta app esté corriendo. Se puede quitar
+  // desde el menú de la bandeja.
+  if (app.isPackaged && !leerConfig().autoarranqueConfigurado) {
+    app.setLoginItemSettings({ openAtLogin: true, args: ["--oculta"] });
+    cambiarConfig({ autoarranqueConfigurado: true });
+  }
   crearVentana();
+  crearBandeja();
   iniciarActualizaciones();
 });
-app.on("window-all-closed", () => app.quit());
+// Con la ventana escondida en la bandeja la app sigue viva; sólo "Salir" la cierra.
+app.on("window-all-closed", () => { if (saliendo) app.quit(); });

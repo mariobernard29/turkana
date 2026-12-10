@@ -1,0 +1,110 @@
+// Las ventas del panel admin: la lista, el detalle y el ticket reconstruido.
+//
+// Reciben el cliente de Supabase: la web los llama con la llave de servicio y la
+// caja de escritorio con la sesión de quien entró (la RLS deja leer orders,
+// order_items y payments al personal).
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+import type { ReceiptData } from "./receipt-layout";
+import { formatMXN } from "./utils";
+
+type DB = SupabaseClient<Database>;
+type One<T> = T | T[] | null;
+export const pick = <T,>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+
+export type OrderRow = {
+  id: string;
+  order_number: string;
+  channel: string;
+  status: string;
+  total_cents: number;
+  created_at: string;
+  customers: One<{ full_name: string }>;
+};
+
+export type OrderFilters = { canal?: string; desde?: string; hasta?: string; folio?: string };
+
+export async function loadOrders(db: DB, f: OrderFilters = {}): Promise<OrderRow[]> {
+  let q = db
+    .from("orders")
+    .select("id, order_number, channel, status, total_cents, created_at, customers(full_name)")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (f.canal === "pos" || f.canal === "ecommerce") q = q.eq("channel", f.canal);
+  if (f.desde) q = q.gte("created_at", `${f.desde}T00:00:00`);
+  if (f.hasta) q = q.lte("created_at", `${f.hasta}T23:59:59`);
+  if (f.folio?.trim()) q = q.ilike("order_number", `%${f.folio.trim()}%`);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return (data as unknown as OrderRow[]) ?? [];
+}
+
+export type OrderDetail = {
+  id: string;
+  order_number: string;
+  channel: string;
+  status: string;
+  subtotal_cents: number;
+  discount_cents: number;
+  shipping_cents: number;
+  tax_cents: number;
+  total_cents: number;
+  rewards_earned_cents: number;
+  shipping_method: string | null;
+  created_at: string;
+  customers: One<{ full_name: string; email: string | null; phone: string | null }>;
+  shipping_address: One<{
+    street: string; ext_number: string | null; int_number: string | null;
+    postal_code: string | null; neighborhood: string | null; city: string | null;
+    state: string | null; references_note: string | null;
+  }>;
+  order_items: { sku: string; name: string; quantity: number; unit_price_cents: number; total_cents: number }[];
+  payments: { method: string; amount_cents: number; status: string; created_at: string }[];
+};
+
+const DETALLE =
+  "*, customers(full_name, email, phone), shipping_address:customer_addresses(street, ext_number, int_number, postal_code, neighborhood, city, state, references_note), order_items(sku, name, quantity, unit_price_cents, total_cents), payments(method, amount_cents, status, created_at)";
+
+export async function loadOrder(db: DB, id: string): Promise<OrderDetail | null> {
+  const { data, error } = await db.from("orders").select(DETALLE).eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as unknown as OrderDetail | null;
+}
+
+/** "TK-000123" tal cual, o sólo el número ("123") como se lee rápido del ticket. */
+export function normalizarFolio(folio: string): string {
+  const f = folio.trim().toUpperCase();
+  return /^\d+$/.test(f) ? `TK-${f.padStart(6, "0")}` : f;
+}
+
+/** Por folio exacto (lo que viene impreso en el ticket). */
+export async function loadOrderByNumber(db: DB, folio: string): Promise<OrderDetail | null> {
+  const { data, error } = await db.from("orders").select(DETALLE).eq("order_number", normalizarFolio(folio)).is("deleted_at", null).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as unknown as OrderDetail | null;
+}
+
+// El ticket reconstruido desde la orden guardada, con su folio y fecha originales.
+export function receiptFromOrder(order: OrderDetail): ReceiptData {
+  return {
+    docType: "sale",
+    orderNumber: order.order_number,
+    items: (order.order_items ?? []).map((it) => ({ name: it.name, quantity: it.quantity, total_cents: it.total_cents })),
+    subtotal: order.subtotal_cents,
+    tax: order.tax_cents,
+    total: order.total_cents,
+    discountCents: order.discount_cents ?? 0,
+    payments: (order.payments ?? [])
+      .filter((p) => p.status === "completed")
+      .map((p) => ({ method: p.method, amount_cents: p.amount_cents })),
+    dateIso: order.created_at,
+    reprint: true,
+    // En línea el envío se suma al total; sin esta línea el ticket no cuadraría.
+    // Una venta cancelada se marca para que su ticket no pase por válido.
+    sections: [
+      ...(order.shipping_cents > 0 ? [{ rows: [{ label: "Envío", value: formatMXN(order.shipping_cents) }] }] : []),
+      ...(order.status === "cancelled" ? [{ rows: [{ label: "*** VENTA CANCELADA ***", strong: true }] }] : []),
+    ],
+  };
+}

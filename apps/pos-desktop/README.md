@@ -77,6 +77,38 @@ Para publicar una versión que las cajas instaladas bajen solas:
    release de GitHub. **El repo es público: el release también.**
 3. Las cajas lo revisan al abrir y cada 4 horas; se instala al cerrar la app.
 
+## Barra de impresión
+
+Debajo del encabezado, siempre a la mano: el estado de la impresora (le
+pregunta a ella), reimprimir el último ticket (cualquier documento, tal cual
+salió), reimprimir una venta por folio (`TK-000123` o sólo `123`), página de
+prueba, y la cola de los tickets del iPad y la web con "reintentar" para los
+fallidos. La IP de la impresora se guarda en la base local: sin internet sigue
+imprimiendo directo por la red de la tienda.
+
+## El agente de impresión, dentro de la app
+
+La app hace lo del agente (`renderer/cola-impresion.ts`) y no se cierra al
+cerrar la ventana: se esconde en la bandeja de Windows y sigue imprimiendo los
+tickets del iPad. Sólo "Salir" del menú de la bandeja la cierra. Instalada, abre
+sola al encender la PC (escondida en la bandeja); se quita desde ese mismo menú.
+La cola se vacía mientras haya una sesión abierta y la caja elegida.
+
+## Admin
+
+`renderer/admin/`: las mismas rutas que la web (`/admin/…`). Ya están en la app
+el dashboard y ventas (lista con filtros, detalle y reimpresión). Las demás
+pantallas, y lo que cambia una venta (cancelar, corregir pagos, correos), se
+abren en el navegador (`VITE_SITIO_WEB`) mientras se pasan (F6).
+
+## Pruebas con sesión
+
+Hay un usuario de prueba (rol gerente); sus datos están en
+`docs/privado/usuario-prueba.md`, fuera de git. Para capturas ya adentro, se
+siembra su sesión en una carpeta `TURKANA_DATOS` aparte, y
+`TURKANA_CAPTURA_JS="window.__navegar('/admin/ventas')"` cambia de pantalla
+antes de la foto.
+
 ## Lo que todavía no está (F5)
 
 - Firma de código (quita el aviso de SmartScreen).

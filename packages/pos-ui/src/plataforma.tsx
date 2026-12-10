@@ -30,6 +30,8 @@ export type PosPlataforma = {
    * IndexedDB del navegador (la web y el iPad); Electron lo manda a su SQLite.
    */
   almacen?: AlmacenSinConexion;
+  /** La app le habla a la impresora por la red de la tienda: imprime sin internet. */
+  impresionLocal?: boolean;
 };
 
 // La misma forma que las funciones de offline/db.ts, que son las que la usan.

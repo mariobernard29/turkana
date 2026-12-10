@@ -9,7 +9,7 @@ import * as cliente from "@turkana/core/pos-client";
 import { resolvePrinter } from "@turkana/core/print-queue";
 import { loadRegister } from "@turkana/core/pos-pantalla";
 import { db, SUPABASE_URL } from "./supabase";
-import { navegar, refrescar, vistaDeRuta } from "./eventos";
+import { navegar, refrescar } from "./eventos";
 
 // Qué caja es este equipo. La fuente es config.json (proceso principal); aquí
 // se tiene a la mano porque varias llamadas la necesitan sin esperar.
@@ -20,10 +20,36 @@ export async function cargarCaja(): Promise<string | null> {
   return caja;
 }
 
-async function impresoraDeLaCaja() {
-  const p = await resolvePrinter(db, caja);
-  return p?.host ? { ...p, host: p.host, port: p.port ?? 9100 } : null;
+// La impresora de esta caja. Se guarda en la base local cada vez que se
+// consulta, para poder imprimir sin internet: la impresora está en la red de la
+// tienda y no necesita la nube, pero su IP vive en la tabla `printers`.
+type ImpresoraLocal = { id: string; name: string; host: string; port: number };
+async function impresoraDeLaCaja(): Promise<ImpresoraLocal | null> {
+  try {
+    const p = await resolvePrinter(db, caja);
+    const imp = p?.host ? { id: p.id, name: p.name, host: p.host, port: p.port ?? 9100 } : null;
+    void window.turkana.local.guardar("impresora", imp);
+    return imp;
+  } catch {
+    return ((await window.turkana.local.leer("impresora"))?.valor as ImpresoraLocal | null) ?? null;
+  }
 }
+
+// El último ticket que salió por esta caja, tal cual (bytes ESC/POS), para la
+// barra de impresión: "reimprimir el último" sirve para cualquier documento
+// —venta, abono, corte— sin tener que volver a armarlo.
+export type UltimoTicket = { label: string; payloadB64: string; impresoEl: string };
+export async function ultimoTicket(): Promise<UltimoTicket | null> {
+  return ((await window.turkana.local.leer("ultimo-ticket"))?.valor as UltimoTicket | null) ?? null;
+}
+
+/** Manda bytes ya armados a la impresora de la caja, directo por la red. */
+export async function imprimirDirecto(payloadB64: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const imp = await impresoraDeLaCaja();
+  if (!imp) return { ok: false, error: "Esta caja no tiene impresora con IP dada de alta (Ajustes → Impresoras)." };
+  return window.turkana.impresora.imprimir(imp.host, imp.port, payloadB64);
+}
+export { impresoraDeLaCaja };
 
 const api: PosApi = {
   chargeSale: (i) => cliente.chargeSale(db, i),
@@ -61,7 +87,11 @@ const api: PosApi = {
   // caído es el cable de esta PC y el agente sí la alcanza). Si eso también
   // falla, print-direct cae al ticket HTML.
   enqueuePrint: async (input) => {
-    const imp = await impresoraDeLaCaja().catch(() => null);
+    void window.turkana.local.guardar("ultimo-ticket", {
+      label: input.label ?? "Ticket", payloadB64: input.payloadB64, impresoEl: new Date().toISOString(),
+    } satisfies UltimoTicket);
+    window.dispatchEvent(new Event("turkana-print"));
+    const imp = await impresoraDeLaCaja();
     if (imp) {
       const r = await window.turkana.impresora.imprimir(imp.host, imp.port, input.payloadB64);
       if (r.ok) return { ok: true, jobId: "directo" };
@@ -109,12 +139,12 @@ function useLiveRefresh(tablas: string[]) {
 }
 
 function useRouter(): PosRouter {
-  return useMemo(() => ({ refresh: refrescar, push: (href: string) => navegar(vistaDeRuta(href)) }), []);
+  return useMemo(() => ({ refresh: refrescar, push: (href: string) => navegar(href) }), []);
 }
 
 function Link({ href, className, children }: { href: string; className?: string; children?: React.ReactNode }) {
   return (
-    <a href="#" className={className} onClick={(e) => { e.preventDefault(); navegar(vistaDeRuta(href)); }}>
+    <a href="#" className={className} onClick={(e) => { e.preventDefault(); navegar(href); }}>
       {children}
     </a>
   );
@@ -141,6 +171,7 @@ const almacen: AlmacenSinConexion = {
 
 configurarPos({
   almacen,
+  impresionLocal: true,
   api,
   useRouter,
   useLiveRefresh,
