@@ -1,7 +1,7 @@
 # Manual de uso — Sistema Turkana
 
 **Para el personal de tienda**
-Versión 1 · Agosto 2026
+Versión 2 · Diciembre 2026
 
 ---
 
@@ -51,6 +51,18 @@ El sistema de Turkana tiene tres partes que comparten la misma información:
 
 Lo importante: **todo está conectado.** Si vendes un anillo en el mostrador, esa pieza se descuenta del inventario al instante y ya no aparece disponible en la web. No hay que avisarle a nadie ni anotar nada aparte.
 
+### En qué equipo se abre
+
+| Equipo | Qué se abre | Caja |
+|---|---|---|
+| **Computadora del mostrador** | La aplicación **Turkana POS**, con su ícono en el escritorio. Trae dentro el punto de venta, el panel de administración y la asistencia. | Caja Principal |
+| **iPad** | El ícono **Turkana POS** de la pantalla de inicio. Abre la caja en `turkanajewerly.com/caja`. | Caja iPad |
+| **Cualquier navegador** | `turkanajewerly.com/pos` y `turkanajewerly.com/admin`, como siempre. Es el respaldo si la computadora falla. | La que tenga elegida ese equipo |
+
+Las pantallas y los botones son **los mismos** en los tres: lo que aprendas en uno sirve en los otros. Lo que cambia está señalado en cada sección.
+
+> Mientras el personal prueba la aplicación, el punto de venta del navegador sigue funcionando igual. Si algo falla en la aplicación, cobra en el navegador y avisa.
+
 ---
 
 ## 2. Entrar al sistema
@@ -59,10 +71,10 @@ Cada persona tiene su propia cuenta. **No compartas tu contraseña con nadie**: 
 
 ### Pasos
 
-1. Abre el sistema en el navegador (el ícono en la tablet o la computadora del mostrador).
+1. Abre el sistema con su ícono: **Turkana POS** en el escritorio de la computadora, o en la pantalla de inicio del iPad.
 2. Escribe tu **número de empleado**: son cuatro dígitos, por ejemplo `5043`.
-3. Al terminar de escribirlo, la pantalla te saluda por tu nombre y muestra parte de tu correo. **Revisa que sea el tuyo.** Si dice otro nombre, te equivocaste de número.
-4. El cursor salta solo al campo de la contraseña. Escríbela.
+3. En el iPad y en el navegador, al terminar de escribirlo, la pantalla te saluda por tu nombre y muestra parte de tu correo. **Revisa que sea el tuyo.** Si dice otro nombre, te equivocaste de número. *(La aplicación de la computadora no muestra el saludo: pasa directo a la contraseña.)*
+4. Escribe tu contraseña.
 5. Toca **Entrar**.
 
 ![Pantalla de acceso con el número de empleado escrito y el saludo debajo](img/01-login-numero-empleado.jpg)
@@ -71,13 +83,15 @@ Cada persona tiene su propia cuenta. **No compartas tu contraseña con nadie**: 
 
 > **¿No te sabes tu número?** Pídeselo a la persona que administra el sistema; lo puede ver en Ajustes → Usuarios. También puedes entrar escribiendo tu correo completo en lugar del número, en el mismo campo.
 
-> **¿Olvidaste tu contraseña?** Toca **¿Olvidaste tu contraseña?** abajo del botón y sigue las instrucciones que te llegan por correo.
+> **¿Olvidaste tu contraseña?** En el iPad o el navegador, toca **¿Olvidaste tu contraseña?** abajo del botón y sigue las instrucciones que te llegan por correo. La aplicación de la computadora no tiene ese enlace: hazlo desde el navegador y luego entra a la aplicación con la contraseña nueva.
+
+> **Si al entrar sale un aviso de que la sesión "no trae el rol del personal"**, no es tu contraseña: es un ajuste del sistema que se desactivó. Avisa a quien administra. Sin ese ajuste la caja se vería vacía, por eso el sistema prefiere no abrirla.
 
 Si el número o la contraseña están mal, sale el mensaje *"Número de empleado o contraseña incorrectos"*. Es el mismo mensaje en los dos casos, a propósito, para que nadie pueda averiguar qué números existen.
 
 ### Cerrar sesión
 
-Al terminar tu turno, **cierra sesión**. Si dejas la sesión abierta, la siguiente persona va a vender con tu nombre y el corte va a salir a nombre tuyo.
+Al terminar tu turno, **cierra sesión** con **Salir**, arriba a la derecha. Si dejas la sesión abierta, la siguiente persona va a vender con tu nombre y el corte va a salir a nombre tuyo.
 
 ---
 
@@ -85,7 +99,7 @@ Al terminar tu turno, **cierra sesión**. Si dejas la sesión abierta, la siguie
 
 Antes de poder cobrar hay que abrir el turno de caja. Es lo primero del día.
 
-1. Entra a **Punto de venta**.
+1. Entra a **Punto de venta**. En la aplicación de la computadora y en el iPad es la pestaña **Caja** de arriba, y es lo primero que se abre al entrar.
 2. La primera vez que uses un equipo te pregunta **¿Cuál caja es este equipo?**. Elígela una sola vez: la computadora del mostrador es la **Caja Principal** y la tableta es la **Caja iPad**. Queda guardada y ya no vuelve a preguntar.
 3. Si esa caja no tiene turno abierto, aparece la pantalla **Apertura de caja** con el nombre de la caja arriba.
 4. Escribe el **Fondo inicial (efectivo)**: el dinero con el que arranca el cajón. Cuenta los billetes y monedas antes de escribirlo.
@@ -197,10 +211,32 @@ Arriba, junto al indicador de conexión, hay un ícono de impresora que dice có
 |---|---|
 | Verde | Todo bien. |
 | Verde con número | Hay tickets saliendo en este momento. |
-| Ámbar "Sin impresora" | La impresora no contesta. Los tickets **no se pierden**: vuelve a aparecer la ventana de impresión del navegador de siempre. |
-| Rojo con número | Tickets que no se pudieron imprimir. Casi siempre es papel o la impresora apagada. |
+| Ámbar "Ticket por navegador" | La impresora no contesta. Los tickets **no se pierden**: en el iPad y en el navegador aparece la ventana de impresión de siempre; en la aplicación de la computadora el ticket sale por la impresora de Windows, sin ventana. |
+| Rojo "N sin salir" | Tickets que no se pudieron imprimir. Casi siempre es papel o la impresora apagada. |
 
-Cuando esté en rojo: pon papel o enciende la impresora, y vuelve a mandar esos tickets desde **Ajustes → Impresoras**.
+**El ícono de la impresora nunca impide cobrar ni cerrar el turno.** Aunque esté en ámbar o en rojo, puedes seguir trabajando.
+
+Cuando esté en rojo: pon papel o enciende la impresora, y vuelve a mandar esos tickets con **Reintentar** en la barra de impresión de la aplicación, o desde **Ajustes → Impresoras**.
+
+### La barra de impresión (aplicación de la computadora)
+
+En la aplicación, justo debajo del encabezado, hay una barra con lo que más se usa de la impresora:
+
+| En la barra | Para qué |
+|---|---|
+| Punto verde o rojo y el nombre de la impresora | **lista** si contesta; **no contesta** si está apagada, sin cable o sin papel. |
+| **Reimprimir último** | Vuelve a sacar el último papel de esa caja, sea venta, abono, corte o resguardo. |
+| **Reimprimir venta…** | Escribe el folio (`TK-000123` o sólo `123`) y toca **Imprimir**. |
+| **Página de prueba** | Para comprobar que la impresora responde. |
+| **Cola** | Los tickets del iPad que están por salir. Si dice *fallidos*, arregla la impresora y toca **Reintentar**. |
+
+### La computadora imprime los tickets del iPad
+
+La aplicación de la computadora es la que saca los tickets que se cobran en el iPad. Por eso:
+
+- Si cierras su ventana con la **X**, la aplicación **no se apaga**: se queda junto al reloj de Windows (en la bandeja, con el logo de Turkana) y sigue imprimiendo. Para volver a verla, haz clic en ese logo.
+- Al prender la computadora se abre sola, escondida en la bandeja.
+- Sólo deja de imprimir los tickets del iPad si alguien elige **Salir** en el menú de ese logo (clic derecho). No lo hagas en horario de tienda.
 
 ---
 
@@ -345,7 +381,7 @@ El **Efectivo esperado** ya toma en cuenta el fondo inicial y los resguardos que
 
 ## 14. Cuando no hay internet
 
-El punto de venta **sigue funcionando sin internet**. Está hecho para eso.
+El punto de venta **sigue funcionando sin internet** en los tres equipos. Está hecho para eso.
 
 Arriba de la pantalla hay una etiqueta que dice cómo está la conexión:
 
@@ -358,13 +394,23 @@ Arriba de la pantalla hay una etiqueta que dice cómo está la conexión:
 
 ### Qué hacer
 
-**Sigue vendiendo normal.** Las ventas se guardan en la tablet y se suben solas cuando regresa la conexión. El número junto a **Sin conexión** te dice cuántas están esperando.
+**Sigue vendiendo normal.** Las ventas se guardan en el equipo y se suben solas cuando regresa la conexión. El número junto a **Sin conexión** te dice cuántas están esperando.
 
-**Reglas mientras no hay internet:**
+**Sin internet sólo se puede vender.** En el **Menú**, lo que necesita internet aparece apagado con la leyenda *necesita internet*: gastos e ingresos de caja, apartados y crédito, cambios, resguardo y precorte, corte de caja y asistencia. Tampoco se pueden usar los puntos de Rewards. Si algo de eso es urgente, anótalo en papel y regístralo cuando vuelva la conexión.
 
-- **No apagues ni cierres** la tablet o el navegador hasta que la etiqueta vuelva a **En línea** y ya no haya ventas en cola. Si la cierras antes, esas ventas pueden perderse.
-- El inventario que ves puede no estar al día, porque no se está comunicando con las demás pantallas.
-- Los apartados, el crédito y las devoluciones **sí necesitan internet**. Si son urgentes, anótalos en papel y regístralos cuando vuelva.
+**En la aplicación de la computadora:**
+
+- Las ventas sin internet se guardan **en la computadora misma**. Aunque cierres la aplicación o se reinicie la computadora, no se pierden. Sí deja la computadora **prendida** para que suban en cuanto regrese el internet.
+- Si la aplicación se abre cuando no hay internet, trabaja con lo último que cargó y lo avisa con una franja amarilla arriba: *"Sin internet: catálogo y existencias del …"*. Puedes cobrar igual.
+- La impresora sigue funcionando sin internet, porque la computadora le habla directo por la red de la tienda.
+
+**En el iPad y en el navegador:**
+
+- **No cierres** la pantalla ni el navegador hasta que la etiqueta vuelva a **En línea** y ya no haya ventas en cola. Si la cierras antes, esas ventas pueden perderse.
+- En el iPad, el modo sin internet sólo funciona **desde el ícono de la pantalla de inicio**, y sólo si ya se había abierto con internet en ese iPad. **No borres los datos de Safari**: ahí se guardan las ventas en cola.
+- Los tickets del iPad sí necesitan internet para llegar a la impresora del mostrador.
+
+En cualquier equipo, el inventario que ves sin internet puede no estar al día, porque no se está comunicando con las demás pantallas.
 
 Si aparece un número en rojo, significa que alguna venta chocó al subir (por ejemplo, se vendió la última pieza en dos lados a la vez). **Avisa a administración**, no lo resuelvas por tu cuenta.
 
@@ -421,7 +467,7 @@ Revisa esta lista **una vez por semana**. El cartílago (las perforaciones altas
 
 ## 16. El panel de administración
 
-Se entra en **/admin**. Del lado izquierdo está el menú:
+En la aplicación de la computadora es la pestaña **Admin**, arriba. En un navegador se entra en **/admin**. Del lado izquierdo está el menú:
 
 ![Panel de administración](img/02-admin-dashboard.jpg)
 
@@ -439,6 +485,8 @@ Se entra en **/admin**. Del lado izquierdo está el menú:
 | **Ajustes** | Usuarios, permisos, datos del negocio, correo y contenido de la web. |
 
 Lo que puedes ver depende de tu rol. Si una sección no te aparece o te dice que no tienes permiso, es normal: pídelo a quien administra.
+
+> **En la aplicación de la computadora** casi todo se hace ahí mismo, con las mismas pantallas. Lo que **manda un correo** se abre en el navegador, en esa misma pantalla: mandar por email el seguimiento de una perforación, mandar cupones de Rewards, cambiar el estado de un pedido de la tienda en línea o mandar su guía, y el reporte de asistencia por correo. Si el navegador te pide entrar, usa tu mismo número y contraseña.
 
 ---
 
@@ -512,7 +560,7 @@ En el ejemplo hay **dos productos**: un anillo con tres tallas y un cuff que no 
 - **Inventario tienda** son las piezas que hay. Es la cantidad que hay, no la que entra: si pones 10 y vuelves a subir el mismo archivo, quedan 10, no 20. Si dejas la celda **vacía**, el inventario no se toca. Como hay **un solo almacén**, esas piezas quedan disponibles igual en el mostrador que en la tienda en línea.
 - Si la **categoría** no existe, se crea sola.
 
-Sube el archivo con **Importar Excel**. Aparece una barra que dice por dónde va (*"350 de 1141 productos"*). **No cierres la pestaña** hasta que termine; si se interrumpe, vuelve a subir el mismo archivo y continúa donde se quedó sin duplicar nada.
+Sube el archivo con **Importar Excel**. Aparece una barra que dice por dónde va (*"350 de 1141 productos"*). **No cierres la pestaña** (ni la ventana de la aplicación) hasta que termine; si se interrumpe, vuelve a subir el mismo archivo y continúa donde se quedó sin duplicar nada.
 
 Al terminar sale un resumen verde: cuántos productos se crearon, cuántos se actualizaron, cuántas tallas nuevas y en cuántas se cargó inventario. **Lee los avisos en amarillo**: son las filas que se saltaron y por qué.
 
@@ -647,7 +695,22 @@ Elige la caja que le toca en la pantalla que aparece. La computadora del mostrad
 Vuelve a contar. Revisa que hayas registrado los resguardos. Si sigue sin cuadrar, **anota el número real** y avisa: no lo maquilles.
 
 **La etiqueta dice "Sin conexión".**
-Sigue vendiendo. No cierres la tablet hasta que vuelva a **En línea** y no queden ventas en cola.
+Sigue vendiendo. En el iPad, no lo cierres hasta que vuelva a **En línea** y no queden ventas en cola. En la aplicación de la computadora sí puedes cerrarla, pero deja la computadora prendida. Ver [sección 14](#14-cuando-no-hay-internet).
+
+**Una opción del menú dice "necesita internet".**
+No está descompuesta: sin conexión sólo se puede vender. Vuelve sola en cuanto regresa el internet.
+
+**Los tickets del iPad no salen en el mostrador.**
+Los imprime la aplicación de la computadora. Revisa que la computadora esté prendida y que la aplicación tenga sesión iniciada y su caja elegida (puede estar escondida junto al reloj: haz clic en el logo de Turkana). En su barra de impresión, la **Cola** dice cuántos están esperando.
+
+**Cerré la aplicación y su logo sigue junto al reloj.**
+Es normal: sigue ahí para imprimir los tickets del iPad. Haz clic en el logo para volver a abrir la ventana.
+
+**La aplicación se ve distinta después de cerrarla y volverla a abrir.**
+Se actualizó sola. Baja las versiones nuevas por su cuenta y las instala al cerrarse, nunca a media venta.
+
+**Al entrar dice que la sesión "no trae el rol del personal".**
+Es un ajuste del sistema, no tu contraseña. Avisa a quien administra.
 
 **Se fue la luz a media venta.**
 La venta no se cobró. Al volver, revisa en el panel **Ventas** si quedó registrada antes de repetirla, para no cobrar dos veces.
@@ -657,6 +720,8 @@ La venta no se cobró. Al volver, revisa en el panel **Ventas** si quedó regist
 ## 23. Glosario
 
 **Apartado** — El cliente deja un anticipo y la pieza se guarda en la tienda hasta que la termine de pagar.
+
+**Bandeja** — Los íconos pequeños junto al reloj de Windows. Ahí se queda la aplicación cuando cierras su ventana.
 
 **Corte de caja** — El conteo del final del día: se compara lo que el sistema dice que se cobró contra lo que realmente hay.
 
@@ -676,7 +741,9 @@ La venta no se cobró. Al volver, revisa en el panel **Ventas** si quedó regist
 
 **Talla / Variante** — Cada versión de un producto. Un anillo en tallas 6, 7 y 8 son tres tallas del mismo producto, cada una con su código, su precio y su inventario.
 
-**Turno** — El periodo entre que se abre y se cierra la caja. Es uno solo para toda la tienda.
+**Turno** — El periodo entre que se abre y se cierra la caja. Cada caja tiene el suyo: la computadora y el iPad abren y cortan por separado.
+
+**Turkana POS (aplicación)** — El programa de la computadora del mostrador. Trae el punto de venta, el panel y la asistencia, e imprime los tickets del iPad.
 
 ---
 
@@ -686,10 +753,10 @@ La venta no se cobró. Al volver, revisa en el panel **Ventas** si quedó regist
 2. **Cuenta el dinero antes de escribirlo**, tanto al abrir como al cerrar.
 3. **Anota la diferencia real** del corte, aunque no cuadre.
 4. **No apliques descuentos** sin autorización, y escribe quién lo autorizó.
-5. **Sin internet se sigue vendiendo**, pero no cierres la tablet hasta que suban las ventas.
+5. **Sin internet se sigue vendiendo**, pero no cierres el iPad hasta que suban las ventas, y no apagues la computadora.
 6. **Pide el correo** en las perforaciones y anota el número de lote.
 7. **Si algo se ve raro, pregunta** antes de cerrar la operación.
 
 ---
 
-*Sistema Turkana · Manual para el personal de tienda · Versión 1, agosto 2026*
+*Sistema Turkana · Manual para el personal de tienda · Versión 2, diciembre 2026*
