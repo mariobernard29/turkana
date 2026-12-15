@@ -44,6 +44,7 @@ export function iniciarColaImpresion(alArrancar?: () => void): () => void {
     if (vaciando || detenida || !impresora || !navigator.onLine) return;
     vaciando = true;
     const imp = impresora;
+    let contesta = false;
     try {
       for (;;) {
         if (detenida) return;
@@ -54,6 +55,16 @@ export function iniciarColaImpresion(alArrancar?: () => void): () => void {
         if (error) return;
         const job = data?.[0];
         if (!job) return;
+
+        // Antes de tomar el primero, que la impresora conteste. Una PC fuera de
+        // la tienda (o con la impresora apagada) no debe reclamar tickets que no
+        // puede imprimir: los gastaría en intentos y quedarían como fallidos. Sin
+        // reclamar siguen pendientes, para quien sí la alcance o para cuando
+        // vuelva.
+        if (!contesta) {
+          contesta = await window.turkana.impresora.probar(imp.host, imp.port);
+          if (!contesta || detenida) return;
+        }
 
         const { data: tomado } = await db
           .from("print_jobs")
