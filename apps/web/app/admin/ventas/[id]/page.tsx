@@ -10,50 +10,9 @@ import { SaleAdminActions } from "@/components/admin/sale-admin-actions";
 import { ReceiptPrintButton } from "@/components/admin/receipt-print-button";
 import { methodLabel } from "@/lib/payments";
 import { ORDER_STATUS_LABEL, ORDER_STATUS_STYLE } from "@/lib/orders";
-import type { ReceiptData } from "@/lib/escpos";
+import { loadOrder, pick, receiptFromOrder } from "@turkana/core/admin-ventas";
 
 export const dynamic = "force-dynamic";
-
-type One<T> = T | T[] | null;
-function pick<T>(v: One<T>): T | null {
-  return Array.isArray(v) ? (v[0] ?? null) : v;
-}
-
-type RawOrder = {
-  id: string;
-  order_number: string;
-  channel: string;
-  status: string;
-  subtotal_cents: number;
-  discount_cents: number;
-  shipping_cents: number;
-  tax_cents: number;
-  total_cents: number;
-  rewards_earned_cents: number;
-  shipping_method: string | null;
-  created_at: string;
-  customers: One<{ full_name: string; email: string | null; phone: string | null }>;
-  shipping_address: One<{
-    street: string; ext_number: string | null; int_number: string | null;
-    postal_code: string | null; neighborhood: string | null; city: string | null;
-    state: string | null; references_note: string | null;
-  }>;
-  order_items: { sku: string; name: string; quantity: number; unit_price_cents: number; total_cents: number }[];
-  payments: { method: string; amount_cents: number; status: string; created_at: string }[];
-};
-
-async function loadOrder(id: string) {
-  const db = createAdminClient();
-  const { data } = await db
-    .from("orders")
-    .select(
-      "*, customers(full_name, email, phone), shipping_address:customer_addresses(street, ext_number, int_number, postal_code, neighborhood, city, state, references_note), order_items(sku, name, quantity, unit_price_cents, total_cents), payments(method, amount_cents, status, created_at)",
-    )
-    .eq("id", id)
-    .maybeSingle();
-  return data as unknown as RawOrder | null;
-}
-
 
 export default async function OrderDetailPage({
   params,
@@ -61,7 +20,7 @@ export default async function OrderDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [order, staff] = await Promise.all([loadOrder(id), requireStaff()]);
+  const [order, staff] = await Promise.all([loadOrder(createAdminClient(), id).catch(() => null), requireStaff()]);
   if (!order) notFound();
 
   const customer = pick(order.customers);
@@ -69,31 +28,7 @@ export default async function OrderDetailPage({
   const isAdmin = ["super_admin", "admin"].includes(staff.role ?? "");
   const isPos = order.channel === "pos";
 
-  // Ticket reconstruido desde la orden guardada, con su folio y fecha originales.
-  const receipt: ReceiptData = {
-    docType: "sale",
-    orderNumber: order.order_number,
-    items: (order.order_items ?? []).map((it) => ({ name: it.name, quantity: it.quantity, total_cents: it.total_cents })),
-    subtotal: order.subtotal_cents,
-    tax: order.tax_cents,
-    total: order.total_cents,
-    discountCents: order.discount_cents ?? 0,
-    payments: (order.payments ?? [])
-      .filter((p) => p.status === "completed")
-      .map((p) => ({ method: p.method, amount_cents: p.amount_cents })),
-    dateIso: order.created_at,
-    reprint: true,
-    // En línea el envío se suma al total; sin esta línea el ticket no cuadraría.
-    // Una venta cancelada se marca para que su ticket no pase por válido.
-    sections: [
-      ...(order.shipping_cents > 0
-        ? [{ rows: [{ label: "Envío", value: formatMXN(order.shipping_cents) }] }]
-        : []),
-      ...(order.status === "cancelled"
-        ? [{ rows: [{ label: "*** VENTA CANCELADA ***", strong: true }] }]
-        : []),
-    ],
-  };
+  const receipt = receiptFromOrder(order);
 
   return (
     <div>

@@ -1,30 +1,12 @@
-// Base local (IndexedDB vía Dexie) para el POS offline-first.
-// Guarda el catálogo en caché y la cola (outbox) de ventas hechas sin conexión.
+// Base local para el POS offline-first: el catálogo en caché y la cola (outbox)
+// de ventas hechas sin conexión. En el navegador es IndexedDB (Dexie); si la
+// app puso su propio almacén (Electron: SQLite en el proceso principal), cada
+// función de abajo se lo pasa a él.
 import Dexie, { type Table } from "dexie";
-import type { PaymentMethod } from "@turkana/core/payments";
 
-export type CachedSize = { variantId: string; talla: string; priceCents: number; stock: number; lowThreshold: number };
-export type CachedProduct = {
-  productId: string;
-  name: string;
-  sku: string;
-  image: string | null;
-  categoryId: string | null;
-  sizes: CachedSize[];
-};
-
-export type OutboxOp = {
-  clientOpId: string;
-  sessionId: string;
-  items: { variantId: string; qty: number }[];
-  services?: { concept: string; description?: string; amountCents: number }[];
-  payments: { method: PaymentMethod; amountCents: number }[];
-  customerId?: string;
-  discount?: { cents: number; authorizedBy?: string; concept?: string };
-  createdAtIso: string;
-  status: "pending" | "synced" | "conflict" | "error";
-  error?: string;
-};
+export type { CachedSize, CachedProduct, OutboxOp } from "./tipos";
+import type { CachedProduct, OutboxOp } from "./tipos";
+import { almacenDeLaApp } from "../plataforma";
 
 class PosDB extends Dexie {
   products!: Table<CachedProduct, string>;
@@ -52,6 +34,7 @@ function db(): PosDB {
 
 // ── Catálogo en caché ────────────────────────────────────────────────────────
 export async function cacheProducts(ps: CachedProduct[]) {
+  const a = almacenDeLaApp(); if (a) return a.cacheProducts(ps);
   const d = db();
   await d.transaction("rw", d.products, async () => {
     await d.products.clear();
@@ -60,25 +43,32 @@ export async function cacheProducts(ps: CachedProduct[]) {
 }
 
 export async function getCachedProducts(): Promise<CachedProduct[]> {
+  const a = almacenDeLaApp(); if (a) return a.getCachedProducts();
   return db().products.toArray();
 }
 
 // ── Outbox de ventas offline ─────────────────────────────────────────────────
 export async function enqueueSale(op: Omit<OutboxOp, "status">) {
-  await db().outbox.put({ ...op, status: "pending" });
+  const a = almacenDeLaApp();
+  if (a) await a.enqueueSale({ ...op, status: "pending" });
+  else await db().outbox.put({ ...op, status: "pending" });
   window.dispatchEvent(new Event("turkana-outbox"));
 }
 
 export async function getPendingOps(): Promise<OutboxOp[]> {
+  const a = almacenDeLaApp(); if (a) return a.getPendingOps();
   return db().outbox.where("status").anyOf("pending", "error").toArray();
 }
 
 export async function markOp(clientOpId: string, status: OutboxOp["status"], error?: string) {
-  await db().outbox.update(clientOpId, { status, error });
+  const a = almacenDeLaApp();
+  if (a) await a.markOp(clientOpId, status, error);
+  else await db().outbox.update(clientOpId, { status, error });
   window.dispatchEvent(new Event("turkana-outbox"));
 }
 
 export async function statusCounts(): Promise<{ pending: number; conflict: number }> {
+  const a = almacenDeLaApp(); if (a) return a.statusCounts();
   const d = db();
   const pending = await d.outbox.where("status").anyOf("pending", "error").count();
   const conflict = await d.outbox.where("status").equals("conflict").count();

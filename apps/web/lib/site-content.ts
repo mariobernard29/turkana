@@ -3,13 +3,12 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { brandImageUrl } from "@/lib/utils";
 
-export const HERO_KEY = "home_hero_images";
-export const BANNER_KEY = "home_banner_slides";
+import { HERO_KEY, BANNER_KEY, type BannerSlide } from "@turkana/core/admin-ajustes";
+export { HERO_KEY, BANNER_KEY, type BannerSlide };
 
 // Imágenes por defecto si el admin aún no configuró el hero (archivos en public/).
 export const HERO_FALLBACK = ["/hero1.jpg", "/hero2.jpg", "/hero3.jpg", "/hero4.jpg", "/hero5.jpg"];
 
-export type BannerSlide = { path: string; link?: string | null };
 
 async function readSetting(key: string): Promise<string | null> {
   try {

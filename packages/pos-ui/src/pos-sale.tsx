@@ -20,18 +20,12 @@ import { CajaPanel } from "./caja-panel";
 import { CashEntryModal } from "./cash-entry-modal";
 import { PaymentCalculator } from "./payment-calculator";
 import { useOnline } from "./use-online";
+import { ACCIONES_CON_RED, useAccionCaja } from "./acciones-caja";
 import { cacheProducts, getCachedProducts, enqueueSale, type CachedProduct } from "./offline/db";
 import { getDeviceId } from "./offline/device";
 
-export type PosSize = { variantId: string; talla: string; priceCents: number; stock: number; lowThreshold: number };
-export type PosProduct = {
-  productId: string;
-  name: string;
-  sku: string;
-  image: string | null;
-  categoryId: string | null;
-  sizes: PosSize[];
-};
+import type { PosProduct, PosSize } from "@turkana/core/pos-pantalla";
+export type { PosProduct, PosSize };
 // Tipo plano para selectores de apartados/devoluciones.
 export type PosVariant = { variantId: string; sku: string; name: string; priceCents: number };
 
@@ -125,6 +119,26 @@ export function PosSale({
   const productStock = (p: PosProduct) => p.sizes.reduce((n, s) => n + Math.max(0, sizeStock(s)), 0);
   const productMinPrice = (p: PosProduct) => Math.min(...p.sizes.map((s) => s.priceCents));
   const productMultiPrice = (p: PosProduct) => new Set(p.sizes.map((s) => s.priceCents)).size > 1;
+
+  // Lo que piden la barra de arriba y las teclas F de la app de escritorio.
+  // Mismas reglas que el menú: sin internet sólo se puede vender.
+  useAccionCaja((accion) => {
+    setShowMenu(false);
+    if (ACCIONES_CON_RED.has(accion) && !navigator.onLine) {
+      setError("Sin internet: eso vuelve al regresar la conexión. Mientras, sólo ventas.");
+      return;
+    }
+    ({
+      gasto: () => setShowCashEntry(true),
+      caja: () => setShowCaja(true),
+      corte: () => setShowClose(true),
+      cuentas: () => setShowAccounts(true),
+      cambios: () => setShowReturns(true),
+      descuento: () => setShowDiscount(true),
+      servicio: () => setShowService(true),
+      calculadora: () => setShowCalc(true),
+    })[accion]();
+  });
 
   // Lista plana de variantes para apartados/devoluciones.
   const flatVariants: PosVariant[] = useMemo(
@@ -297,24 +311,38 @@ export function PosSale({
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
                 <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-ink/10 bg-white shadow-lg">
+                  {/* Sin internet sólo se puede vender (a la cola). Lo demás necesita
+                      saldos y existencias de la base: se ve apagado y dice por qué, en
+                      vez de fallar a medias después de que la cajera lo llenó. */}
+                  {!online && (
+                    <p className="border-b border-ink/10 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+                      Sin internet: sólo ventas. Lo demás vuelve al regresar la conexión.
+                    </p>
+                  )}
                   {[
                     { label: discount ? "Descuento (aplicado)" : "Descuento", fn: () => setShowDiscount(true) },
                     { label: "Servicio", fn: () => setShowService(true) },
-                    { label: "Gasto o ingreso de caja", fn: () => setShowCashEntry(true) },
-                    { label: "Apartados y crédito", fn: () => setShowAccounts(true) },
-                    { label: "Cambios", fn: () => setShowReturns(true) },
-                    { label: overCashLimit ? "Caja · resguardo ⚠" : "Caja · resguardo / precorte", fn: () => setShowCaja(true) },
-                    { label: "Corte de caja", fn: () => setShowClose(true) },
-                    { label: "Asistencia del personal", fn: () => router.push("/pos/asistencia") },
-                  ].map((it) => (
-                    <button
-                      key={it.label}
-                      onClick={() => { setShowMenu(false); it.fn(); }}
-                      className="block w-full px-4 py-3 text-left text-sm text-ink transition-colors hover:bg-cream"
-                    >
-                      {it.label}
-                    </button>
-                  ))}
+                    { label: "Gasto o ingreso de caja", fn: () => setShowCashEntry(true), red: true },
+                    { label: "Apartados y crédito", fn: () => setShowAccounts(true), red: true },
+                    { label: "Cambios", fn: () => setShowReturns(true), red: true },
+                    { label: overCashLimit ? "Caja · resguardo ⚠" : "Caja · resguardo / precorte", fn: () => setShowCaja(true), red: true },
+                    { label: "Corte de caja", fn: () => setShowClose(true), red: true },
+                    { label: "Asistencia del personal", fn: () => router.push("/pos/asistencia"), red: true },
+                  ].map((it) => {
+                    const apagado = it.red && !online;
+                    return (
+                      <button
+                        key={it.label}
+                        disabled={apagado}
+                        title={apagado ? "Necesita internet" : undefined}
+                        onClick={() => { setShowMenu(false); it.fn(); }}
+                        className="block w-full px-4 py-3 text-left text-sm text-ink transition-colors hover:bg-cream disabled:cursor-not-allowed disabled:text-ink/35 disabled:hover:bg-transparent"
+                      >
+                        {it.label}
+                        {apagado && <span className="ml-1 text-[10px] uppercase tracking-wider">· necesita internet</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             )}

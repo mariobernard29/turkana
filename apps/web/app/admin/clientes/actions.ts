@@ -7,9 +7,9 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import * as c from "@turkana/core/admin-clientes";
 
 type Res = { ok: boolean; error?: string };
-const pesos = (n: number) => Math.round((n || 0) * 100);
 
 function revalidate(customerId?: string) {
   revalidatePath("/admin/clientes");
@@ -19,6 +19,9 @@ function revalidate(customerId?: string) {
 }
 
 // ── Apartados ────────────────────────────────────────────────────────────────
+// La caja de escritorio cancela con pos_layaway_cancel (0044), en una sola
+// transacción. Aquí sigue el camino viejo con la llave de servicio hasta que la
+// web deje de tener admin (F7).
 export async function cancelLayaway(layawayId: string): Promise<Res> {
   await requireStaff();
   const db = createAdminClient();
@@ -48,20 +51,18 @@ export async function cancelLayaway(layawayId: string): Promise<Res> {
 
 // ── Créditos ─────────────────────────────────────────────────────────────────
 // El cargo nace de una venta a crédito en el POS (descuenta inventario y liga la
-// orden). Aquí sólo se ajusta el límite o se suspende la cuenta.
+// orden). Aquí sólo se ajusta el límite o se suspende la cuenta. La lógica vive
+// en @turkana/core/admin-clientes (la comparte la caja de escritorio).
 export async function setCreditLimit(accountId: string, limitPesos: number): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-  const { error } = await db.from("credit_accounts").update({ limit_cents: pesos(limitPesos) }).eq("id", accountId);
-  if (error) return { ok: false, error: error.message };
+  const staff = await requireStaff();
+  const r = await c.setCreditLimit({ db: createAdminClient(), staffId: staff.id, role: staff.role }, accountId, limitPesos);
   revalidate();
-  return { ok: true };
+  return r;
 }
 
 export async function toggleCreditStatus(accountId: string, status: "active" | "suspended"): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-  await db.from("credit_accounts").update({ status }).eq("id", accountId);
+  const staff = await requireStaff();
+  const r = await c.toggleCreditStatus({ db: createAdminClient(), staffId: staff.id, role: staff.role }, accountId, status);
   revalidate();
-  return { ok: true };
+  return r;
 }
