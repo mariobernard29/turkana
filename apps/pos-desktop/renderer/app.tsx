@@ -23,6 +23,7 @@ import { Admin } from "./admin/admin";
 import { ponerPersonal } from "./personal";
 import { fijarRutaActual } from "./shims/next-navigation";
 import { Login } from "./login";
+import { Cargador, CargadorSeccion } from "./cargador";
 import { iniciarColaImpresion } from "./cola-impresion";
 import { AVISO_SIN_ROL, rolDelToken } from "@turkana/core/token-rol";
 
@@ -58,7 +59,8 @@ export function App() {
       if (error && isAuthRetryableFetchError(error)) { setUsuario(await sesionGuardada()); return; }
       setUsuario(null);
     };
-    void revisar();
+    // Si algo truena al revisar, a la entrada: nunca quedarse en la carga.
+    revisar().catch((e) => { console.warn("[sesión]", e); setUsuario(null); });
     const { data } = db.auth.onAuthStateChange((evento, s) => {
       if (s) { setSinRol(!rolDelToken(s.access_token)); setUsuario(s.user.id); }
       else if (evento === "SIGNED_OUT") setUsuario(null);
@@ -68,7 +70,7 @@ export function App() {
     return () => { data.subscription.unsubscribe(); window.removeEventListener("online", alVolver); };
   }, []);
 
-  if (usuario === undefined) return <div className="h-screen bg-[#e6e2da]" />;
+  if (usuario === undefined) return <Cargador pasos={[{ texto: "Revisando la sesión", listo: false }]} />;
   if (!usuario) return <Login />;
   if (sinRol) {
     return (
@@ -96,12 +98,18 @@ function Caja({ userId }: { userId: string }) {
   const [nombre, setNombre] = useState("");
   const [rol, setRol] = useState<string | null>(null);
   const cargando = useRef(false);
+  // La caja de este equipo, en cuanto se sabe: con ella arranca la impresión,
+  // sin esperar a que cargue el catálogo.
+  const [idCaja, setIdCaja] = useState<string | null>(null);
+  const [impresionLista, setImpresionLista] = useState(false);
 
   const cargar = useCallback(async () => {
     if (cargando.current) return;
     cargando.current = true;
     try {
       const idCaja = await cargarCaja();
+      setIdCaja(idCaja);
+      if (!idCaja) setImpresionLista(true); // sin caja elegida no hay qué arrancar
       if (!(await hayConexion())) {
         // Sin internet: lo último que se cargó de esta caja. El turno puede
         // haberse cerrado desde otro equipo; no importa, la venta en cola cae
@@ -115,7 +123,7 @@ function Caja({ userId }: { userId: string }) {
         return;
       }
       const caja = await loadRegister(db, idCaja);
-      if (!caja) { setPantalla({ tipo: "elegir-caja", cajas: await loadPickerRegisters(db) }); return; }
+      if (!caja) { setIdCaja(null); setPantalla({ tipo: "elegir-caja", cajas: await loadPickerRegisters(db) }); return; }
       const { session, products, categories } = await loadPos(db, caja.id);
       if (!session) { setPantalla({ tipo: "abrir-turno", caja }); return; }
       const venta: Venta = {
@@ -162,10 +170,28 @@ function Caja({ userId }: { userId: string }) {
   }, [userId]);
 
   // La cola de impresión del iPad y la web se vacía mientras haya caja elegida.
-  const idCaja = pantalla.tipo === "venta" || pantalla.tipo === "abrir-turno" ? pantalla.caja.id : null;
-  useEffect(() => (idCaja ? iniciarColaImpresion() : undefined), [idCaja]);
+  useEffect(() => (idCaja ? iniciarColaImpresion(() => setImpresionLista(true)) : undefined), [idCaja]);
+  // La impresión no puede detener la entrada: si tarda, sigue arrancando atrás.
+  useEffect(() => {
+    const t = setTimeout(() => setImpresionLista(true), 5000);
+    return () => clearTimeout(t);
+  }, []);
+  // La pantalla de carga sale una sola vez, al abrir o al entrar.
+  const cajaLista = pantalla.tipo !== "cargando";
+  const [abierta, setAbierta] = useState(false);
+  useEffect(() => { if (cajaLista && impresionLista) setAbierta(true); }, [cajaLista, impresionLista]);
 
   const nombreCaja = pantalla.tipo === "venta" || pantalla.tipo === "abrir-turno" ? pantalla.caja.name : null;
+
+  if (!abierta) {
+    return (
+      <Cargador pasos={[
+        { texto: "Sesión", listo: true },
+        { texto: "Arrancando la impresión de tickets", listo: impresionLista },
+        { texto: "Cargando la caja y el catálogo", listo: cajaLista },
+      ]} />
+    );
+  }
 
   return (
     <div className="flex h-screen flex-col bg-[#e6e2da]">
@@ -213,7 +239,7 @@ function Caja({ userId }: { userId: string }) {
 function Contenido({ pantalla, reintentar }: { pantalla: Pantalla; reintentar: () => void }) {
   switch (pantalla.tipo) {
     case "cargando":
-      return <p className="p-10 text-center text-muted">Cargando…</p>;
+      return <CargadorSeccion />;
     case "error":
       return (
         <div className="p-10 text-center">

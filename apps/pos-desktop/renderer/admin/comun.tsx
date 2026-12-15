@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { alRefrescar } from "../eventos";
+import { CargadorSeccion } from "../cargador";
 
 export const SITIO_WEB = (import.meta.env.VITE_SITIO_WEB as string | undefined)?.replace(/\/+$/, "") ?? "";
 
@@ -33,7 +34,7 @@ export function useDatos<T>(cargar: () => Promise<T>, deps: unknown[]): { datos:
 
 export function Cargando({ error }: { error?: string | null }) {
   if (error) return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-800">No se pudo cargar: {error}</p>;
-  return <p className="text-sm text-muted">Cargando…</p>;
+  return <CargadorSeccion />;
 }
 
 // Las pantallas que todavía no se pasan a la app: se abren en la web, en el

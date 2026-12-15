@@ -63,7 +63,7 @@ function crearVentana() {
     title: "Turkana POS",
     backgroundColor: "#e6e2da",
     autoHideMenuBar: true,
-    show: !process.argv.includes("--oculta"),
+    show: false, // se muestra ya pintada (ready-to-show), no en blanco
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -74,6 +74,8 @@ function crearVentana() {
       backgroundThrottling: false,
     },
   });
+
+  if (!process.argv.includes("--oculta")) ventana.once("ready-to-show", () => ventana?.show());
 
   // La ventana sólo muestra la app. Un enlace externo se abre en el navegador;
   // la única ventana nueva permitida es la del ticket de respaldo (about:blank).

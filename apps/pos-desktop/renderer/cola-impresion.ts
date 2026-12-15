@@ -27,7 +27,8 @@ const ATORADO_MS = 120_000;
 
 type Impresora = { id: string; host: string; port: number };
 
-export function iniciarColaImpresion(): () => void {
+/** `alArrancar` avisa cuando terminó el primer intento (con o sin impresora). */
+export function iniciarColaImpresion(alArrancar?: () => void): () => void {
   let impresora: Impresora | null = null;
   let vaciando = false;
   let detenida = false;
@@ -117,7 +118,7 @@ export function iniciarColaImpresion(): () => void {
     }
   }
 
-  void preparar().then(vaciar);
+  void preparar().catch((e) => console.warn("[cola] no arrancó:", e)).then(() => { alArrancar?.(); return vaciar(); });
   timers.push(setInterval(() => void latir(), LATIDO_MS));
   timers.push(setInterval(() => void preparar().then(vaciar), REVISION_MS));
   timers.push(setInterval(() => void limpiar(), LIMPIEZA_MS));

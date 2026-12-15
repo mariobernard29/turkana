@@ -5,9 +5,34 @@
     <meta http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:" />
     <title>Turkana POS</title>
+    <!-- La pantalla de carga (cargador.tsx). Aquí y no en styles.css para que se
+         vea antes de que carguen el código y los estilos. -->
+    <style>
+      body { margin: 0; background: #e6e2da; }
+      .carga { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: #e6e2da; font-family: "Inter Variable", "Segoe UI", sans-serif; }
+      .carga img { width: 340px; height: auto; animation: carga-logo 2.4s ease-in-out infinite; }
+      .carga-barra { position: relative; width: 220px; height: 2px; margin-top: 36px; overflow: hidden; background: rgba(160, 140, 107, .25); }
+      .carga-barra span { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: #a08c6b; animation: carga-barra 1.4s ease-in-out infinite; }
+      .carga ul { height: 72px; margin: 24px 0 0; padding: 0; list-style: none; text-align: center; font-size: 13px; line-height: 24px; color: #6f685d; }
+      .carga li.listo { color: #856f4f; }
+      .carga-tarda { height: 20px; margin: 12px 0 0; font-size: 13px; line-height: 20px; color: #92400e; }
+      .carga-seccion { height: auto; padding: 96px 0; background: transparent; }
+      .carga-seccion img { width: 180px; }
+      .carga-seccion .carga-barra { width: 140px; margin-top: 20px; }
+      @keyframes carga-logo { 50% { opacity: .55; } }
+      @keyframes carga-barra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { .carga img { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="carga" role="status">
+        <img src="./logo-turkana.png" alt="Turkana Jewelry" />
+        <div class="carga-barra"><span></span></div>
+        <ul><li>Abriendo Turkana…</li></ul>
+        <p class="carga-tarda"></p>
+      </div>
+    </div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>
