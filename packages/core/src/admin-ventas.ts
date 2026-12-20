@@ -64,11 +64,12 @@ export type OrderDetail = {
     state: string | null; references_note: string | null;
   }>;
   order_items: { sku: string; name: string; quantity: number; unit_price_cents: number; total_cents: number }[];
-  payments: { method: string; amount_cents: number; status: string; created_at: string }[];
+  // `efectivo`: lo que anotó la caja al cobrar (0049), dentro de payments.raw.
+  payments: { method: string; amount_cents: number; status: string; created_at: string; efectivo?: { received_cents: number; change_cents: number; bills?: number[] } | null }[];
 };
 
 const DETALLE =
-  "*, customers(full_name, email, phone), shipping_address:customer_addresses(street, ext_number, int_number, postal_code, neighborhood, city, state, references_note), order_items(sku, name, quantity, unit_price_cents, total_cents), payments(method, amount_cents, status, created_at)";
+  "*, customers(full_name, email, phone), shipping_address:customer_addresses(street, ext_number, int_number, postal_code, neighborhood, city, state, references_note), order_items(sku, name, quantity, unit_price_cents, total_cents), payments(method, amount_cents, status, created_at, efectivo:raw->efectivo)";
 
 export async function loadOrder(db: DB, id: string): Promise<OrderDetail | null> {
   const { data, error } = await db.from("orders").select(DETALLE).eq("id", id).maybeSingle();
@@ -91,6 +92,7 @@ export async function loadOrderByNumber(db: DB, folio: string): Promise<OrderDet
 
 // El ticket reconstruido desde la orden guardada, con su folio y fecha originales.
 export function receiptFromOrder(order: OrderDetail): ReceiptData {
+  const ef = (order.payments ?? []).find((p) => p.method === "cash" && p.status === "completed" && p.efectivo)?.efectivo;
   return {
     docType: "sale",
     orderNumber: order.order_number,
@@ -102,6 +104,7 @@ export function receiptFromOrder(order: OrderDetail): ReceiptData {
     payments: (order.payments ?? [])
       .filter((p) => p.status === "completed")
       .map((p) => ({ method: p.method, amount_cents: p.amount_cents })),
+    cash: ef ? { received: ef.received_cents, change: ef.change_cents, bills: ef.bills } : undefined,
     dateIso: order.created_at,
     reprint: true,
     // En línea el envío se suma al total; sin esta línea el ticket no cuadraría.

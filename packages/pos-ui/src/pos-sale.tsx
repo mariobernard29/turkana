@@ -226,7 +226,7 @@ export function PosSale({
     const saveOffline = async () => {
       await enqueueSale({
         clientOpId: crypto.randomUUID(), sessionId: session.id, items, services,
-        payments, customerId: attached?.id, discount: discountPayload, createdAtIso: new Date().toISOString(),
+        payments, customerId: attached?.id, discount: discountPayload, createdAtIso: new Date().toISOString(), cash,
       });
       setLocalSold((prev) => {
         const next = { ...prev };
@@ -246,7 +246,7 @@ export function PosSale({
     if (!online) { await saveOffline(); return; }
 
     try {
-      const res = await chargeSale({ sessionId: session.id, deviceId: getDeviceId(), items, services, payments, customerId: attached?.id, discount: discountPayload, credit: extra?.credit });
+      const res = await chargeSale({ sessionId: session.id, deviceId: getDeviceId(), items, services, payments, customerId: attached?.id, discount: discountPayload, credit: extra?.credit, cash });
       if (!res.ok) { setError(res.error ?? "Error al cobrar"); setBusy(false); return; }
       finishTicket(res.ticket ? { ...res.ticket, cash } : localTicket);
       setBusy(false);

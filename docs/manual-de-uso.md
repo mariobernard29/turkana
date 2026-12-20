@@ -247,7 +247,7 @@ Funciona igual con pagos mezclados. Por ejemplo, una venta de $1,250 pagada con 
 | Con 1 x $500 | |
 | **SU CAMBIO** | **$50.00** |
 
-El cambio siempre sale del efectivo: de una tarjeta o una transferencia no se da cambio. Al **reimprimir** una venta, el ticket trae la forma de pago pero no el efectivo recibido ni el cambio.
+El cambio siempre sale del efectivo: de una tarjeta o una transferencia no se da cambio. Al **reimprimir** una venta sale igual, con el efectivo recibido y el cambio. Las ventas cobradas antes de esta versión (0.1.3) se reimprimen sin esos renglones.
 
 **Imprime siempre el ticket del cliente.** Si la impresora falla, la venta ya quedó registrada de todos modos: puedes volver a imprimirla después desde el panel, en **Ventas**.
 

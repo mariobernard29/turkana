@@ -44,7 +44,7 @@ export function PosBootstrap() {
         getDeviceId(),
         ops.map((o) => ({
           clientOpId: o.clientOpId, sessionId: o.sessionId, items: o.items, services: o.services,
-          payments: o.payments, customerId: o.customerId, discount: o.discount, createdAtIso: o.createdAtIso,
+          payments: o.payments, customerId: o.customerId, discount: o.discount, createdAtIso: o.createdAtIso, cash: o.cash,
         })),
       );
       for (const r of res.results) await markOp(r.clientOpId, r.status, r.error);

@@ -58,6 +58,9 @@ export type SaleInput = {
   customerId?: string;
   discount?: { cents: number; authorizedBy?: string; concept?: string };
   credit?: { dueDate?: string; authorizedBy?: string; notes?: string };
+  // Efectivo que dio el cliente (para la reimpresión). No entra a la venta: se
+  // anota aparte, después de cobrar (anotarEfectivo).
+  cash?: CashTendered;
 };
 
 export type Comprobante = {
@@ -158,7 +161,23 @@ export async function chargeSale(db: DB, input: SaleInput): Promise<SaleResult> 
   const r = data as { ticket: SaleTicket };
   // La alerta de inventario bajo sale de la red: no detiene el ticket.
   void avisarInventarioBajo(db, input.items);
+  void anotarEfectivo(db, r.ticket?.orderNumber, input.cash);
   return { ok: true, ticket: r.ticket };
+}
+
+// Guarda con la venta el efectivo recibido, los billetes y el cambio (0049),
+// para que la reimpresión los traiga. Es informativo: si falla, la venta y el
+// ticket ya quedaron; sólo la reimpresión saldrá sin el cambio.
+async function anotarEfectivo(db: DB, folio: string | undefined, cash: CashTendered | undefined): Promise<void> {
+  if (!folio || !cash || cash.received <= 0) return;
+  try {
+    const { error } = await rpc(db, "pos_sale_cash", {
+      order_number: folio, received_cents: cash.received, bills: cash.bills?.length ? cash.bills : null,
+    });
+    if (error) console.warn("[pos-client] no se anotó el efectivo recibido:", error.message);
+  } catch (e) {
+    console.warn("[pos-client] no se anotó el efectivo recibido:", e);
+  }
 }
 
 async function avisarInventarioBajo(db: DB, items: { variantId: string; qty: number }[]): Promise<void> {
@@ -493,6 +512,7 @@ export type SyncOp = {
   customerId?: string;
   discount?: SaleInput["discount"];
   createdAtIso: string;
+  cash?: CashTendered;
 };
 
 export type SyncResult = {
@@ -541,6 +561,9 @@ export async function processSyncBatch(db: DB, deviceId: string, ops: SyncOp[]):
       const r = data as { ticket: SaleTicket; duplicate?: boolean; session_moved?: boolean };
       if (r.session_moved && !r.duplicate) await aviso("movida", { order_number: r.ticket?.orderNumber });
       if (!r.duplicate) void avisarInventarioBajo(db, op.items);
+      // También en un duplicado: si la primera vez se cayó la red antes de
+      // anotarlo, ésta es la segunda oportunidad (la base sólo lo guarda una vez).
+      void anotarEfectivo(db, r.ticket?.orderNumber, op.cash);
       results.push({ clientOpId: op.clientOpId, status: "synced", orderNumber: r.ticket?.orderNumber });
       continue;
     }
