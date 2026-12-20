@@ -1,47 +1,31 @@
 "use server";
 
+// Categorías: la lógica vive en @turkana/core/admin-catalogo.
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { slugify } from "@/lib/slug";
+import * as c from "@turkana/core/admin-catalogo";
 
-type Res = { ok: boolean; error?: string };
-
-// ── Categorías ───────────────────────────────────────────────────────────────
-export async function createCategory(input: { name: string; parentId?: string | null }): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-  if (!input.name.trim()) return { ok: false, error: "El nombre es obligatorio" };
-  const { error } = await db.from("categories").insert({
-    name: input.name.trim(), slug: slugify(input.name), parent_id: input.parentId || null,
-  });
-  if (error) return { ok: false, error: error.message };
-  revalidatePath("/admin/productos");
-  return { ok: true };
+async function ctx(): Promise<c.AdminCtx> {
+  const staff = await requireStaff();
+  return { db: createAdminClient(), staffId: staff.id, role: staff.role };
 }
 
-export async function updateCategory(input: { id: string; name: string; parentId?: string | null; hiddenOnline?: boolean }): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-  if (!input.name.trim()) return { ok: false, error: "El nombre es obligatorio" };
-  const patch = {
-    name: input.name.trim(), slug: slugify(input.name), parent_id: input.parentId || null,
-    ...(input.hiddenOnline !== undefined ? { hidden_online: input.hiddenOnline } : {}),
-  };
-  const { error } = await db.from("categories").update(patch).eq("id", input.id);
-  if (error) return { ok: false, error: error.message };
+export async function createCategory(input: { name: string; parentId?: string | null }) {
+  const r = await c.createCategory(await ctx(), input);
+  revalidatePath("/admin/productos");
+  return r;
+}
+
+export async function updateCategory(input: { id: string; name: string; parentId?: string | null; hiddenOnline?: boolean }) {
+  const r = await c.updateCategory(await ctx(), input);
   revalidatePath("/admin/productos");
   revalidatePath("/tienda");
-  return { ok: true };
+  return r;
 }
 
-export async function deleteCategory(id: string): Promise<Res> {
-  await requireStaff();
-  const db = createAdminClient();
-  // Soft delete + desvincula productos de esta categoría.
-  await db.from("products").update({ category_id: null }).eq("category_id", id);
-  const { error } = await db.from("categories").update({ deleted_at: new Date().toISOString() }).eq("id", id);
-  if (error) return { ok: false, error: error.message };
+export async function deleteCategory(id: string) {
+  const r = await c.deleteCategory(await ctx(), id);
   revalidatePath("/admin/productos");
-  return { ok: true };
+  return r;
 }

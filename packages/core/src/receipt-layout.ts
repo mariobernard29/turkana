@@ -27,6 +27,16 @@ export type ReceiptRow = {
 };
 export type ReceiptSection = { title?: string; rows: ReceiptRow[] };
 
+// El efectivo que entregó el cliente en una venta: cuánto dio, con qué billetes
+// (si la cajera usó los botones de billete) y cuánto se le regresó. Lo cobrado
+// en efectivo es lo que aparece en «Forma de pago»; esto es lo que pasó en el
+// mostrador, para que el cliente y la cajera puedan revisar el cambio.
+export type CashTendered = {
+  received: number;   // centavos que entregó el cliente
+  change: number;     // centavos de cambio
+  bills?: number[];   // billetes recibidos, en centavos (p. ej. [50000, 20000])
+};
+
 // Talón que se imprime tras un corte, para separarlo y pegarlo a la pieza
 // (apartados: identifica de quién es y evita que otra vendedora la venda).
 export type ReceiptStub = { title: string; subtitle?: string; rows: ReceiptRow[] };
@@ -40,6 +50,7 @@ export type ReceiptData = {
   discountCents?: number;
   payments?: { method: string; amount_cents: number }[];
   method?: string;  // comprobantes simples (devolución, resguardo…)
+  cash?: CashTendered; // efectivo recibido y cambio (sólo ventas con pago en efectivo)
   docType?: DocType;
   attendedBy?: string; // cajero/responsable (comprobantes internos)
   meta?: { label: string; value: string }[]; // pares extra del encabezado (Caja, Lote…)
@@ -150,6 +161,18 @@ export type ReceiptLine =
   | { kind: "feed"; lines: number }
   | { kind: "cut" };
 
+// "Con 1 x $500 + 2 x $200". Sólo si los billetes suman exactamente lo recibido:
+// si la cajera tecleó parte del efectivo, la lista estaría incompleta.
+function billetesTexto(c: CashTendered): string | null {
+  const bills = c.bills ?? [];
+  if (!bills.length || bills.reduce((s, b) => s + b, 0) !== c.received) return null;
+  const cuenta = new Map<number, number>();
+  for (const b of bills) cuenta.set(b, (cuenta.get(b) ?? 0) + 1);
+  const partes = [...cuenta.entries()].sort((a, b) => b[0] - a[0])
+    .map(([b, n]) => `${n} x ${money(b).replace(/\.00$/, "")}`);
+  return `Con ${partes.join(" + ")}`;
+}
+
 export function layoutReceipt(d: ReceiptData): ReceiptLine[] {
   const out: ReceiptLine[] = [];
   const kind = docType(d);
@@ -248,6 +271,19 @@ export function layoutReceipt(d: ReceiptData): ReceiptLine[] {
   if (pays.length) {
     line(spaced("FORMA DE PAGO"));
     for (const p of pays) line(padLine(methodLabel(p.method), money(p.amount_cents)));
+    if (pays.length > 1) line(padLine("Total pagado", money(pays.reduce((s, p) => s + p.amount_cents, 0))));
+
+    // Con efectivo: lo que dio el cliente y lo que se le regresó. Sólo si de
+    // verdad hubo pago en efectivo; si alguien tecleó efectivo de más y lo
+    // cubrió todo con tarjeta, eso no se cobró y no va en el ticket.
+    const c = d.cash;
+    if (c && pays.some((p) => p.method === "cash") && c.received > 0) {
+      line();
+      line(padLine("Efectivo recibido", money(c.received)));
+      const billetes = billetesTexto(c);
+      if (billetes) for (const l of wrap(billetes, WIDTH - 2)) line(`  ${l}`);
+      line(padLine("SU CAMBIO", money(c.change)), "tall");
+    }
   }
 
   rule("=");

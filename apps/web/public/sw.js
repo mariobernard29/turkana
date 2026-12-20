@@ -3,13 +3,15 @@
 // Sirve para una sola cosa: que el POS abra aunque no haya red. Todo lo demás
 // —y sobre todo los DATOS— tiene que ir siempre a la red, porque una caja que
 // cobra con información vieja es peor que una caja que no abre.
-const CACHE = "turkana-pos-v4";
+const CACHE = "turkana-pos-v5";
 
 // Sólo el POS necesita funcionar sin red. El panel se cacheaba también —el
 // scope del worker es "/"— y cuando el WiFi de la tienda fallaba servía HTML
 // congelado: el dashboard llegó a mostrar la misma cifra de ventas tres días
 // seguidos. El panel siempre va a la red.
-const esPos = (url) => url.pathname === "/pos" || url.pathname.startsWith("/pos/");
+// /caja es la caja del iPad sin servidor (F7): con más razón tiene que abrir sin red.
+const esPos = (url) =>
+  url.pathname === "/pos" || url.pathname.startsWith("/pos/") || url.pathname === "/caja";
 
 // Peticiones de DATOS de Next (las que hace router.refresh() al volver a pedir
 // la página al servidor). Antes caían en el "stale-while-revalidate" de abajo,
@@ -76,7 +78,8 @@ self.addEventListener("fetch", (event) => {
           return net;
         } catch {
           const cache = await caches.open(CACHE);
-          return (await cache.match(req)) || (await cache.match("/pos")) || Response.error();
+          const inicio = url.pathname === "/caja" ? "/caja" : "/pos";
+          return (await cache.match(req)) || (await cache.match(inicio)) || Response.error();
         }
       })(),
     );

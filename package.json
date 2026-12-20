@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "npm run dev -w turkana-web",
     "build": "npm run build -w turkana-web",
+    "desktop": "npm run dev -w apps/pos-desktop",
     "lint": "npm run lint -w turkana-web",
     "types": "supabase gen types typescript --linked > packages/core/src/database.types.ts"
   }

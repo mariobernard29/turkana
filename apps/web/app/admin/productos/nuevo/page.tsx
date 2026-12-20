@@ -2,23 +2,12 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ProductForm } from "@/components/admin/product-form";
+import { loadProductFormRefs } from "@turkana/core/admin-catalogo";
 
 export const dynamic = "force-dynamic";
 
-async function loadCategories() {
-  const db = createAdminClient();
-  const [cat, col] = await Promise.all([
-    db.from("categories").select("id, name").is("deleted_at", null).order("name"),
-    db.from("collections").select("id, name").is("deleted_at", null).order("position").limit(1).maybeSingle(),
-  ]);
-  return {
-    categories: (cat.data as unknown as { id: string; name: string }[]) ?? [],
-    featuredCollection: (col.data as unknown as { id: string; name: string } | null) ?? null,
-  };
-}
-
 export default async function NewProductPage() {
-  const { categories, featuredCollection } = await loadCategories();
+  const { categories, featuredCollection } = await loadProductFormRefs(createAdminClient());
   return (
     <div>
       <Link href="/admin/productos" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
