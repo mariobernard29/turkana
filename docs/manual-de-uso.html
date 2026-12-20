@@ -263,6 +263,27 @@ Versión 2 · Diciembre 2026</p>
 <h2 id="6-el-ticket">6. El ticket</h2>
 <p>Al cobrar sale la pantalla <strong>Venta realizada</strong> con el ticket. Desde ahí lo imprimes o se lo mandas al cliente.</p>
 <p>El ticket trae el desglose de <strong>Subtotal</strong>, <strong>Descuento</strong> (si hubo), <strong>IVA (16%)</strong> y <strong>Total</strong>, además del folio de la venta.</p>
+<h3 id="el-cambio-en-el-ticket">El cambio en el ticket</h3>
+<p>En <strong>Forma de pago</strong> sale cuánto se cobró con cada método. Si se pagó con dos o más, abajo sale el <strong>Total pagado</strong>. Cuando hubo efectivo, el ticket dice además:</p>
+<ul>
+<li><strong>Efectivo recibido</strong>: lo que entregó el cliente.</li>
+<li><strong>Con 1 x $500 + 1 x $200</strong>: los billetes que dio, si al cobrar usaste los botones de billete (<strong>+$100</strong>, <strong>+$200</strong>, <strong>+$500</strong>, <strong>+$1,000</strong>). Si tecleaste el importe, este renglón no sale.</li>
+<li><strong>SU CAMBIO</strong>: lo que se le regresó, en letra grande.</li>
+</ul>
+<p>Funciona igual con pagos mezclados. Por ejemplo, una venta de $1,250 pagada con $500 de débito, $300 de transferencia y un billete de $500:</p>
+<table>
+<thead><tr><th>En el ticket</th><th></th></tr></thead>
+<tbody>
+<tr><td>Débito</td><td>$500.00</td></tr>
+<tr><td>Transferencia</td><td>$300.00</td></tr>
+<tr><td>Efectivo</td><td>$450.00</td></tr>
+<tr><td>Total pagado</td><td>$1,250.00</td></tr>
+<tr><td>Efectivo recibido</td><td>$500.00</td></tr>
+<tr><td>Con 1 x $500</td><td></td></tr>
+<tr><td><strong>SU CAMBIO</strong></td><td><strong>$50.00</strong></td></tr>
+</tbody>
+</table>
+<p>El cambio siempre sale del efectivo: de una tarjeta o una transferencia no se da cambio. Al <strong>reimprimir</strong> una venta, el ticket trae la forma de pago pero no el efectivo recibido ni el cambio.</p>
 <p><strong>Imprime siempre el ticket del cliente.</strong> Si la impresora falla, la venta ya quedó registrada de todos modos: puedes volver a imprimirla después desde el panel, en <strong>Ventas</strong>.</p>
 <h3>La impresión sale sola</h3>
 <p>Al tocar <strong>Imprimir ticket</strong> el papel sale directo: ya no aparece la ventana de impresión del navegador. Los tickets de las dos cajas salen en la misma impresora del mostrador, así que <strong>lo que cobres en la tableta se imprime en el mostrador</strong>.</p>
@@ -552,7 +573,7 @@ Versión 2 · Diciembre 2026</p>
 <tr><td><strong>Rewards</strong></td><td>Puntos de los clientes.</td></tr>
 <tr><td><strong>Punto de venta</strong></td><td>Te lleva al POS.</td></tr>
 <tr><td><strong>Reportes</strong></td><td>Indicadores, piezas vendidas, cortes y movimientos.</td></tr>
-<tr><td><strong>Ajustes</strong></td><td>Usuarios, permisos, datos del negocio, correo y contenido de la web.</td></tr>
+<tr><td><strong>Ajustes</strong></td><td>Usuarios, permisos, datos del negocio, correo, contenido de la web y <strong>Ayuda</strong> (estado del sistema, este manual y soporte).</td></tr>
 </table>
 <p>Lo que puedes ver depende de tu rol. Si una sección no te aparece o te dice que no tienes permiso, es normal: pídelo a quien administra.</p>
 <blockquote>
@@ -706,6 +727,7 @@ Versión 2 · Diciembre 2026</p>
 <p><strong>Dar de baja</strong>: toca <strong>Activo</strong> para desactivar a la persona. Deja de poder entrar pero se conserva todo su historial de ventas. <strong>Es mejor desactivar que eliminar.</strong></p>
 <hr>
 <h2 id="22-problemas-comunes">22. Problemas comunes</h2>
+<p>Lo primero cuando algo falla: <strong>Admin → Ajustes → Ayuda</strong>. Ahí se ve si la base de datos, la impresora y la cola de tickets están respondiendo, qué caja es este equipo, los pasos para los problemas más comunes, este manual en PDF y el teléfono de soporte.</p>
 <p><strong>No puedo entrar.</strong>
 Revisa que el número sea el tuyo: al escribirlo debe salir tu nombre. Si sale otro nombre, es de alguien más. Si no sale ninguno, ese número no existe.</p>
 <p><strong>No aparece un producto en el punto de venta.</strong>

@@ -11,6 +11,7 @@ import { CustomerSearch } from "./customer-search";
 import { formatMXN, cn } from "@turkana/core/utils";
 import { productImageUrl } from "./plataforma";
 import { POS_CARD_BUTTONS, POS_METHODS, type PaymentMethod } from "@turkana/core/payments";
+import type { CashTendered } from "@turkana/core/receipt-layout";
 import { PosClose } from "./pos-close";
 import { TicketModal } from "./ticket-modal";
 import { AccountsPanel } from "./accounts-panel";
@@ -205,7 +206,7 @@ export function PosSale({
     clearSale();
   };
 
-  const charge = async (payments: Split[], extra?: { credit?: CreditInput }) => {
+  const charge = async (payments: Split[], extra?: { credit?: CreditInput }, cash?: CashTendered) => {
     setShowCalc(false);
     setError(null);
     setBusy(true);
@@ -219,6 +220,7 @@ export function PosSale({
         ...serviceLines.map((sv) => ({ name: sv.concept, sku: "SERVICIO", quantity: 1, total_cents: sv.amountCents })),
       ],
       subtotal: base, tax, total, discountCents, payments: payments.map((p) => ({ method: p.method, amount_cents: p.amountCents })),
+      cash,
     };
 
     const saveOffline = async () => {
@@ -246,7 +248,7 @@ export function PosSale({
     try {
       const res = await chargeSale({ sessionId: session.id, deviceId: getDeviceId(), items, services, payments, customerId: attached?.id, discount: discountPayload, credit: extra?.credit });
       if (!res.ok) { setError(res.error ?? "Error al cobrar"); setBusy(false); return; }
-      finishTicket(res.ticket ?? localTicket);
+      finishTicket(res.ticket ? { ...res.ticket, cash } : localTicket);
       setBusy(false);
       router.refresh();
       refreshCaja();
@@ -577,7 +579,7 @@ export function PosSale({
           canLayaway={online && lines.length > 0}
           canCredit={online && Boolean(attached)}
           onClose={() => setShowCalc(false)}
-          onConfirm={(payments) => charge(payments)}
+          onConfirm={(payments, cash) => charge(payments, undefined, cash)}
           onLayaway={() => { setShowCalc(false); setShowLayaway(true); }}
           onCredit={() => { setShowCalc(false); setShowCredit(true); }}
         />

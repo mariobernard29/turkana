@@ -1,7 +1,7 @@
 // Ajustes. Las tarjetas y los administradores de cajas, impresoras, negocio y
 // contenido, usuarios y permisos son los del panel web; aquí sólo se cargan sus
-// datos. Usuarios y permisos pasan por la Edge Function `staff-admin`. El correo
-// de prueba y la ayuda siguen en la web.
+// datos. Usuarios y permisos pasan por la Edge Function `staff-admin`. Correo y
+// Ayuda están en ayuda.tsx.
 import { ArrowLeft, Calculator, ChevronRight, ImageIcon, LifeBuoy, Mail, Printer, ShieldCheck, Truck, Users } from "lucide-react";
 import { isAdminRole, loadBusinessSettings, loadFeaturedCollectionContent, loadHomeContent, loadPrinters, loadRecentJobs, loadRegisters } from "@turkana/core/admin-ajustes";
 import { useLiveRefresh } from "@turkana/pos-ui/plataforma";
@@ -18,7 +18,7 @@ import Link from "../shims/next-link";
 import { db } from "../supabase";
 import { Cargando, useDatos } from "./comun";
 
-type Card = { href: string; title: string; desc: string; icon: typeof Truck; adminOnly: boolean; web?: boolean };
+type Card = { href: string; title: string; desc: string; icon: typeof Truck; adminOnly: boolean };
 const CARDS: Card[] = [
   { href: "/admin/ajustes/negocio", title: "Negocio", desc: "Envíos, límite de caja y alertas por correo.", icon: Truck, adminOnly: true },
   { href: "/admin/ajustes/contenido", title: "Contenido de inicio", desc: "Carrusel principal (hero) y colección destacada.", icon: ImageIcon, adminOnly: true },
@@ -26,8 +26,9 @@ const CARDS: Card[] = [
   { href: "/admin/ajustes/impresoras", title: "Impresoras", desc: "Impresión de tickets y cola de impresión.", icon: Printer, adminOnly: true },
   { href: "/admin/ajustes/usuarios", title: "Usuarios", desc: "Personal, altas y roles.", icon: Users, adminOnly: true },
   { href: "/admin/ajustes/permisos", title: "Permisos", desc: "Qué puede hacer cada rol.", icon: ShieldCheck, adminOnly: true },
-  { href: "/admin/ajustes/correo", title: "Correo", desc: "Prueba el envío de correos. Se abre en el navegador.", icon: Mail, adminOnly: false, web: true },
-  { href: "/admin/ajustes/ayuda", title: "Ayuda", desc: "Estado del sistema, manual y soporte. Se abre en el navegador.", icon: LifeBuoy, adminOnly: false, web: true },
+  { href: "/admin/ajustes/correo", title: "Correo", desc: "Prueba que los correos del sistema estén saliendo.", icon: Mail, adminOnly: false },
+  // Visible para todo el personal: es a donde se va cuando algo falla.
+  { href: "/admin/ajustes/ayuda", title: "Ayuda y soporte", desc: "Estado del sistema, qué hacer si algo falla, manual de uso (PDF) y teléfono de soporte.", icon: LifeBuoy, adminOnly: false },
 ];
 
 function Volver() {
@@ -38,7 +39,7 @@ function Volver() {
   );
 }
 
-function Encabezado({ titulo, desc }: { titulo: string; desc: string }) {
+export function Encabezado({ titulo, desc }: { titulo: string; desc: string }) {
   return (
     <div>
       <Volver />

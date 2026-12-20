@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, Delete, Check, Bookmark, HandCoins } from "lucide-react";
 import { formatMXN, cn } from "@turkana/core/utils";
 import type { PaymentMethod } from "@turkana/core/payments";
+import type { CashTendered } from "@turkana/core/receipt-layout";
 
 type Split = { method: PaymentMethod; amountCents: number };
 
@@ -26,7 +27,9 @@ export function PaymentCalculator({
   // El admin la reutiliza para corregir el desglose de una venta ya cobrada.
   title?: string;
   confirmLabel?: string;
-  onConfirm: (payments: Split[]) => void;
+  // `cash` sólo cuando hubo pago en efectivo: lo que dio el cliente y el cambio,
+  // para el ticket.
+  onConfirm: (payments: Split[], cash?: CashTendered) => void;
   // Alternativas al cobro completo: dejar la pieza apartada o fiarla.
   onLayaway?: () => void;
   onCredit?: () => void;
@@ -48,6 +51,11 @@ export function PaymentCalculator({
   const [d, setD] = useState<Record<string, string>>(() =>
     Object.fromEntries(methods.map((m) => [m.key, ""])),
   );
+  // Billetes tocados, en orden, para el ticket ("Con 1 x $500"). Si la cajera
+  // teclea, borra o pide exacto en efectivo, la lista ya no describe lo
+  // recibido y se descarta.
+  const [billetes, setBilletes] = useState<number[]>([]);
+  const tocaEfectivo = () => { if (active === "cash") setBilletes([]); };
 
   const cents = (s: string) => Number(s || "0");
   const raw = (k: string) => cents(d[k] ?? "");
@@ -70,11 +78,14 @@ export function PaymentCalculator({
   const overNonCash = Math.max(0, nonCashTotal - total);
   const valid = tendered >= total && overNonCash === 0 && rewardsOver === 0;
 
-  const press = (digit: string) => setD((p) => ({ ...p, [active]: ((p[active] ?? "") + digit).replace(/^0+/, "").slice(0, 9) }));
-  const back = () => setD((p) => ({ ...p, [active]: (p[active] ?? "").slice(0, -1) }));
-  const clear = () => setD((p) => ({ ...p, [active]: "" }));
+  const press = (digit: string) => { tocaEfectivo(); setD((p) => ({ ...p, [active]: ((p[active] ?? "") + digit).replace(/^0+/, "").slice(0, 9) })); };
+  const back = () => { tocaEfectivo(); setD((p) => ({ ...p, [active]: (p[active] ?? "").slice(0, -1) })); };
+  const clear = () => { tocaEfectivo(); setD((p) => ({ ...p, [active]: "" })); };
   // Billetes: suman al efectivo recibido sin teclear los centavos.
-  const addCash = (c: number) => setD((p) => ({ ...p, cash: String(cents(p.cash ?? "") + c) }));
+  const addCash = (c: number) => {
+    setD((p) => ({ ...p, cash: String(cents(p.cash ?? "") + c) }));
+    setBilletes((b) => [...b, c]);
+  };
   // Rellena el método activo con lo que falta para llegar al total.
   const exact = () => {
     const others = methods
@@ -82,6 +93,7 @@ export function PaymentCalculator({
       .reduce((s, m) => s + (m.key === "rewards" ? Math.min(raw("rewards"), rewardsMax) : raw(m.key)), 0);
     let fill = Math.max(0, total - others);
     if (active === "rewards") fill = Math.min(fill, rewardsMax);
+    tocaEfectivo();
     setD((p) => ({ ...p, [active]: String(fill) }));
   };
 
@@ -95,7 +107,10 @@ export function PaymentCalculator({
     }
     if (cashNeeded > 0) payments.push({ method: "cash", amountCents: cashNeeded });
     if (payments.length === 0) payments.push({ method: "cash", amountCents: total });
-    onConfirm(payments);
+    const enEfectivo = payments.find((p) => p.method === "cash");
+    // Si no se tecleó cuánto dio (total en ceros → efectivo exacto), recibió justo lo cobrado.
+    const recibido = cashReceived > 0 ? cashReceived : enEfectivo?.amountCents ?? 0;
+    onConfirm(payments, enEfectivo ? { received: recibido, change: recibido - enEfectivo.amountCents, bills: billetes } : undefined);
   };
 
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "del"];

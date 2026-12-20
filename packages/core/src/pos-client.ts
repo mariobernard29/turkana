@@ -24,6 +24,7 @@ import type { Database } from "./database.types";
 import type { PaymentMethod } from "./payments";
 import type { CashTotals } from "./cash";
 import type { DocType, ReceiptData } from "./escpos";
+import type { CashTendered } from "./receipt-layout";
 import { loadCashCutReport, loadOpenSessions, loadSessionTotals, type OpenSession } from "./cash-report";
 import { buildCashCutReceipt } from "./cash-receipt";
 import { cashCutEmail, lowStockEmail, piezasQueBajaron, type AdminEmail } from "./admin-emails";
@@ -43,6 +44,8 @@ export type SaleTicket = {
   subtotal: number; tax: number; total: number;
   discountCents: number;
   payments: { method: string; amount_cents: number }[];
+  // Lo arma la caja al cobrar (no viene de la base): efectivo recibido y cambio.
+  cash?: CashTendered;
 };
 export type SaleResult = { ok: boolean; error?: string; ticket?: SaleTicket };
 

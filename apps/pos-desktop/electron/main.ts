@@ -4,9 +4,9 @@
 // .rpc(), va en la ventana (renderer), con el JWT de la cajera y bajo RLS; si
 // toca disco, la red local o la impresora, va aquí. La llave de servicio no
 // existe en esta app.
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray } from "electron";
 import { join } from "node:path";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { almacenSesion, cambiarConfig, leerConfig, type Config } from "./almacen";
 import { imprimir, probar } from "./impresora";
 import { kv, outbox, type EstadoOp } from "./local";
@@ -202,6 +202,36 @@ ipcMain.handle("local:kv:guardar", (_e, clave: string, valor: unknown) => {
 ipcMain.handle("local:kv:leer", (_e, clave: string) => (CLAVES.test(String(clave)) ? kv.leer(clave) : null));
 
 ipcMain.handle("app:version", () => app.getVersion());
+
+// El manual de uso en PDF viaja dentro de la app, para que se abra aunque no
+// haya internet. Dentro del paquete (asar) Windows no lo puede abrir, así que
+// se copia a la carpeta temporal y se abre con el visor de PDF de la PC.
+const MANUAL = () => readFileSync(join(__dirname, "..", "dist", "manual-de-uso.pdf"));
+ipcMain.handle("manual:abrir", async () => {
+  try {
+    const destino = join(app.getPath("temp"), "Manual de uso - Turkana.pdf");
+    writeFileSync(destino, MANUAL());
+    const error = await shell.openPath(destino);
+    return error ? { ok: false, error } : { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+});
+// Guardar una copia donde se quiera (una USB, el escritorio) para imprimirla.
+ipcMain.handle("manual:guardar", async () => {
+  try {
+    const r = await dialog.showSaveDialog(ventana!, {
+      title: "Guardar el manual de uso",
+      defaultPath: join(app.getPath("desktop"), "Manual de uso - Turkana.pdf"),
+      filters: [{ name: "PDF", extensions: ["pdf"] }],
+    });
+    if (r.canceled || !r.filePath) return { ok: false, cancelado: true };
+    writeFileSync(r.filePath, MANUAL());
+    return { ok: true, ruta: r.filePath };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+});
 
 app.whenReady().then(() => {
   try { outbox.limpiar(); } catch (e) { console.warn("[local] no se pudo limpiar la cola:", e); }

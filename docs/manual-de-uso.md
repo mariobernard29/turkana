@@ -227,6 +227,28 @@ Al cobrar sale la pantalla **Venta realizada** con el ticket. Desde ahí lo impr
 
 El ticket trae el desglose de **Subtotal**, **Descuento** (si hubo), **IVA (16%)** y **Total**, además del folio de la venta.
 
+### El cambio en el ticket
+
+En **Forma de pago** sale cuánto se cobró con cada método. Si se pagó con dos o más, abajo sale el **Total pagado**. Cuando hubo efectivo, el ticket dice además:
+
+- **Efectivo recibido**: lo que entregó el cliente.
+- **Con 1 x $500 + 1 x $200**: los billetes que dio, si al cobrar usaste los botones de billete (**+$100**, **+$200**, **+$500**, **+$1,000**). Si tecleaste el importe, este renglón no sale.
+- **SU CAMBIO**: lo que se le regresó, en letra grande.
+
+Funciona igual con pagos mezclados. Por ejemplo, una venta de $1,250 pagada con $500 de débito, $300 de transferencia y un billete de $500:
+
+| En el ticket | |
+|---|---|
+| Débito | $500.00 |
+| Transferencia | $300.00 |
+| Efectivo | $450.00 |
+| Total pagado | $1,250.00 |
+| Efectivo recibido | $500.00 |
+| Con 1 x $500 | |
+| **SU CAMBIO** | **$50.00** |
+
+El cambio siempre sale del efectivo: de una tarjeta o una transferencia no se da cambio. Al **reimprimir** una venta, el ticket trae la forma de pago pero no el efectivo recibido ni el cambio.
+
 **Imprime siempre el ticket del cliente.** Si la impresora falla, la venta ya quedó registrada de todos modos: puedes volver a imprimirla después desde el panel, en **Ventas**.
 
 ### La impresión sale sola
@@ -510,7 +532,7 @@ En la aplicación de la computadora es la pestaña **Admin**, arriba. En un nave
 | **Rewards** | Puntos de los clientes. |
 | **Punto de venta** | Te lleva al POS. |
 | **Reportes** | Indicadores, piezas vendidas, cortes y movimientos. |
-| **Ajustes** | Usuarios, permisos, datos del negocio, correo y contenido de la web. |
+| **Ajustes** | Usuarios, permisos, datos del negocio, correo, contenido de la web y **Ayuda** (estado del sistema, este manual y soporte). |
 
 Lo que puedes ver depende de tu rol. Si una sección no te aparece o te dice que no tienes permiso, es normal: pídelo a quien administra.
 
@@ -704,6 +726,8 @@ Las dos pantallas traen el botón **Descargar PDF**. El archivo sale con el logo
 ---
 
 ## 22. Problemas comunes
+
+Lo primero cuando algo falla: **Admin → Ajustes → Ayuda**. Ahí se ve si la base de datos, la impresora y la cola de tickets están respondiendo, qué caja es este equipo, los pasos para los problemas más comunes, este manual en PDF y el teléfono de soporte.
 
 **No puedo entrar.**
 Revisa que el número sea el tuyo: al escribirlo debe salir tu nombre. Si sale otro nombre, es de alguien más. Si no sale ninguno, ese número no existe.

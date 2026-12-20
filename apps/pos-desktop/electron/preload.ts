@@ -29,6 +29,10 @@ const turkana = {
     leer: (clave: string): Promise<{ valor: unknown; guardado: string } | null> => ipcRenderer.invoke("local:kv:leer", clave),
   },
   version: (): Promise<string> => ipcRenderer.invoke("app:version"),
+  manual: {
+    abrir: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke("manual:abrir"),
+    guardar: (): Promise<{ ok: boolean; error?: string; cancelado?: boolean; ruta?: string }> => ipcRenderer.invoke("manual:guardar"),
+  },
 };
 
 contextBridge.exposeInMainWorld("turkana", turkana);
