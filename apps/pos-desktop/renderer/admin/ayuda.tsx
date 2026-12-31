@@ -12,6 +12,7 @@ import { loadOpenSessions } from "@turkana/core/cash-report";
 import { formatStore } from "@turkana/core/dates";
 import { useLiveRefresh } from "@turkana/pos-ui/plataforma";
 import { TestEmail } from "@/components/admin/test-email";
+import { SeccionActualizaciones } from "../actualizacion";
 import { cajaActual } from "../plataforma";
 import { navegar } from "../eventos";
 import { db } from "../supabase";
@@ -27,6 +28,16 @@ export function AjustesCorreo() {
         desc="Envía un correo de prueba para comprobar que los correos del sistema (cortes, avisos, reportes) están saliendo. Sólo se puede mandar a los correos de administración guardados en Ajustes → Negocio."
       />
       <TestEmail />
+    </div>
+  );
+}
+
+// ── Actualizaciones ──────────────────────────────────────────────────────────
+export function AjustesActualizaciones() {
+  return (
+    <div className="space-y-6">
+      <Encabezado titulo="Actualizaciones" desc="Qué versión tiene esta computadora y cuándo se instala la siguiente." />
+      <SeccionActualizaciones />
     </div>
   );
 }

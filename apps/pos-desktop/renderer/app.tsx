@@ -18,6 +18,7 @@ import { db, sesionGuardada } from "./supabase";
 import { cargarCaja } from "./plataforma";
 import { alNavegar, alRefrescar, navegar } from "./eventos";
 import { BarraImpresion } from "./barra-impresion";
+import { AvisoActualizacion } from "./actualizacion";
 import { MenuRapido } from "./menu-rapido";
 import { Admin } from "./admin/admin";
 import { ponerPersonal } from "./personal";
@@ -220,6 +221,7 @@ function Caja({ userId }: { userId: string }) {
         </div>
       </header>
       <BarraImpresion />
+      <AvisoActualizacion />
       {pantalla.tipo === "venta" && pantalla.guardadaEl && (
         <div className="flex items-center justify-center gap-2 bg-amber-100 px-4 py-1.5 text-xs text-amber-900">
           <WifiOff className="h-3.5 w-3.5" strokeWidth={1.5} />

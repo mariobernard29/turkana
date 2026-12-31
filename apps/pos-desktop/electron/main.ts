@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { almacenSesion, cambiarConfig, leerConfig, type Config } from "./almacen";
 import { imprimir, probar } from "./impresora";
 import { kv, outbox, type EstadoOp } from "./local";
-import { iniciarActualizaciones } from "./actualizaciones";
+import { estadoActual, iniciarActualizaciones, instalarAhora, revisarAhora } from "./actualizaciones";
 
 // Sólo para desarrollo: otra carpeta de datos, para probar sin tocar la sesión,
 // la caja ni la cola de ventas de la instalación de verdad.
@@ -202,6 +202,9 @@ ipcMain.handle("local:kv:guardar", (_e, clave: string, valor: unknown) => {
 ipcMain.handle("local:kv:leer", (_e, clave: string) => (CLAVES.test(String(clave)) ? kv.leer(clave) : null));
 
 ipcMain.handle("app:version", () => app.getVersion());
+ipcMain.handle("actualizacion:estado", () => estadoActual());
+ipcMain.handle("actualizacion:revisar", () => { revisarAhora(); return estadoActual(); });
+ipcMain.handle("actualizacion:instalar", () => instalarAhora("lo pidió alguien en la app"));
 
 // El manual de uso en PDF viaja dentro de la app, para que se abra aunque no
 // haya internet. Dentro del paquete (asar) Windows no lo puede abrir, así que

@@ -1,7 +1,7 @@
 {
   "name": "turkana-pos-desktop",
   "productName": "Turkana POS",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "author": "Turkana",
   "description": "El punto de venta de Turkana para la PC del mostrador.",
@@ -12,7 +12,7 @@
     "start": "electron .",
     "typecheck": "tsc --noEmit -p .",
     "dist": "node build-electron.mjs && vite build && electron-builder --win --publish never",
-    "release": "node preparar-release.mjs && node build-electron.mjs && vite build && electron-builder --win --publish always"
+    "release": "node publicar.mjs"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.45.4",
@@ -67,7 +67,7 @@
         "provider": "github",
         "owner": "mariobernard29",
         "repo": "turkana",
-        "releaseType": "release"
+        "releaseType": "draft"
       }
     ]
   },

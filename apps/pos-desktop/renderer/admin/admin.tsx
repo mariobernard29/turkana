@@ -13,7 +13,7 @@ import { Perforacion, PerforacionNueva, Perforaciones } from "./perforaciones";
 import { Rewards } from "./rewards";
 import { Cortes, Movimientos, Piezas, Reportes } from "./reportes";
 import { Asistencia } from "./asistencia";
-import { AjustesAyuda, AjustesCorreo } from "./ayuda";
+import { AjustesActualizaciones, AjustesAyuda, AjustesCorreo } from "./ayuda";
 import { Ajustes, AjustesCajas, AjustesContenido, AjustesImpresoras, AjustesNegocio, AjustesPermisos, AjustesUsuarios } from "./ajustes";
 
 const NAV = [
@@ -68,6 +68,7 @@ export function Admin({ ruta, rol }: { ruta: string; rol: string | null }) {
   else if (camino === "/admin/ajustes/permisos") contenido = <AjustesPermisos rol={rol} />;
   else if (camino === "/admin/ajustes/correo") contenido = <AjustesCorreo />;
   else if (camino === "/admin/ajustes/ayuda") contenido = <AjustesAyuda />;
+  else if (camino === "/admin/ajustes/actualizaciones") contenido = <AjustesActualizaciones />;
   else if (camino.startsWith("/admin/asistencia") && rol !== "super_admin") contenido = <p className="text-sm text-muted">Sólo el super admin ve la asistencia.</p>;
   else if (camino.startsWith("/admin/asistencia")) contenido = <Asistencia camino={camino} params={params} />;
   else contenido = <TodaviaEnLaWeb ruta={ruta} titulo={item?.label ?? "Admin"} />;

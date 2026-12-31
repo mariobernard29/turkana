@@ -2,7 +2,7 @@
 // contenido, usuarios y permisos son los del panel web; aquí sólo se cargan sus
 // datos. Usuarios y permisos pasan por la Edge Function `staff-admin`. Correo y
 // Ayuda están en ayuda.tsx.
-import { ArrowLeft, Calculator, ChevronRight, ImageIcon, LifeBuoy, Mail, Printer, ShieldCheck, Truck, Users } from "lucide-react";
+import { ArrowLeft, Calculator, ChevronRight, ImageIcon, LifeBuoy, Mail, Printer, RefreshCw, ShieldCheck, Truck, Users } from "lucide-react";
 import { isAdminRole, loadBusinessSettings, loadFeaturedCollectionContent, loadHomeContent, loadPrinters, loadRecentJobs, loadRegisters } from "@turkana/core/admin-ajustes";
 import { useLiveRefresh } from "@turkana/pos-ui/plataforma";
 import { RegistersManager } from "@/components/admin/registers-manager";
@@ -27,6 +27,7 @@ const CARDS: Card[] = [
   { href: "/admin/ajustes/usuarios", title: "Usuarios", desc: "Personal, altas y roles.", icon: Users, adminOnly: true },
   { href: "/admin/ajustes/permisos", title: "Permisos", desc: "Qué puede hacer cada rol.", icon: ShieldCheck, adminOnly: true },
   { href: "/admin/ajustes/correo", title: "Correo", desc: "Prueba que los correos del sistema estén saliendo.", icon: Mail, adminOnly: false },
+  { href: "/admin/ajustes/actualizaciones", title: "Actualizaciones", desc: "Versión instalada y cuándo se instala la siguiente.", icon: RefreshCw, adminOnly: false },
   // Visible para todo el personal: es a donde se va cuando algo falla.
   { href: "/admin/ajustes/ayuda", title: "Ayuda y soporte", desc: "Estado del sistema, qué hacer si algo falla, manual de uso (PDF) y teléfono de soporte.", icon: LifeBuoy, adminOnly: false },
 ];

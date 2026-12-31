@@ -72,10 +72,16 @@ Windows, sin pedir administrador, con acceso directo en el escritorio.
 Para publicar una versión que las cajas instaladas bajen solas:
 
 1. Subir `version` en `package.json` (las cajas sólo bajan una versión mayor).
-2. Con un token de GitHub con permiso sobre el repo en `GH_TOKEN`:
-   `npm run release -w apps/pos-desktop`. Sube el instalador y `latest.yml` a un
-   release de GitHub. **El repo es público: el release también.**
-3. Las cajas lo revisan al abrir y cada 4 horas; se instala al cerrar la app.
+2. `npm run release -w turkana-pos-desktop` (`publicar.mjs`). No pide token: usa
+   la sesión de GitHub CLI de esta computadora (`gh auth login`, una sola vez),
+   como Vanguard CRM. Crea la versión como borrador, compila, sube el instalador,
+   el `.blockmap` y `latest.yml`, y sólo con los tres la publica como la más
+   reciente. **El repo es público: el release también.**
+3. Cada caja busca versiones nuevas al arrancar y cada 30 minutos, la descarga
+   en segundo plano y la instala sola al prender la PC (arranque escondido, los
+   primeros 20 minutos) o de noche (10 p.m.–8 a.m., hora de la tienda). También
+   hay «Actualizar ahora» en el aviso de arriba y en Ajustes → Actualizaciones.
+   Lo que pasa queda en `actualizaciones.log`, en la carpeta de datos de la app.
 
 ## Barra de impresión
 

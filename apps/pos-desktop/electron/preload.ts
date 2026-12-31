@@ -1,6 +1,7 @@
 // Lo único que la ventana puede pedirle al proceso principal. Nada de Node ni de
 // ipcRenderer suelto: la ventana corre aislada (contextIsolation + sandbox).
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import type { EstadoActualizacion } from "./actualizaciones";
 
 const turkana = {
   sesion: {
@@ -29,6 +30,16 @@ const turkana = {
     leer: (clave: string): Promise<{ valor: unknown; guardado: string } | null> => ipcRenderer.invoke("local:kv:leer", clave),
   },
   version: (): Promise<string> => ipcRenderer.invoke("app:version"),
+  actualizacion: {
+    estado: (): Promise<EstadoActualizacion> => ipcRenderer.invoke("actualizacion:estado"),
+    revisar: (): Promise<EstadoActualizacion> => ipcRenderer.invoke("actualizacion:revisar"),
+    instalar: (): Promise<boolean> => ipcRenderer.invoke("actualizacion:instalar"),
+    alCambiar: (fn: (e: EstadoActualizacion) => void) => {
+      const h = (_e: IpcRendererEvent, s: EstadoActualizacion) => fn(s);
+      ipcRenderer.on("actualizacion:estado", h);
+      return () => { ipcRenderer.removeListener("actualizacion:estado", h); };
+    },
+  },
   manual: {
     abrir: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke("manual:abrir"),
     guardar: (): Promise<{ ok: boolean; error?: string; cancelado?: boolean; ruta?: string }> => ipcRenderer.invoke("manual:guardar"),
