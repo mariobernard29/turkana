@@ -9,11 +9,8 @@ import { setRegisterId } from "./offline/device";
 // Igual que en la apertura de caja: si la pantalla no avanza sola, se recarga.
 const ESPERA_ANTES_DE_RECARGAR = 6000;
 
-export type PickerRegister = {
-  id: string;
-  name: string;
-  openTurn: { cashier: string; openedAt: string } | null;
-};
+import type { PickerRegister } from "@turkana/core/pos-pantalla";
+export type { PickerRegister };
 
 // Primera pantalla de un equipo nuevo: decir qué caja es. Se pregunta una sola
 // vez y queda guardado; a partir de ahí este equipo siempre cobra en esa caja,

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseAlertEmails } from "@/lib/admin-alerts";
+import * as aj from "@turkana/core/admin-ajustes";
 
 export async function sendTestEmail(email: string): Promise<{ ok: boolean; error?: string; from?: string }> {
   await requireStaff();
@@ -39,90 +39,23 @@ export async function sendTestEmail(email: string): Promise<{ ok: boolean; error
 }
 
 // ── Parámetros del negocio (envíos / caja / alertas) ───────────────────────────
-const BIZ_KEYS = {
-  freeThreshold: "free_shipping_threshold_cents",
-  standard: "shipping_standard_cents",
-  express: "shipping_express_cents",
-  cashDrop: "cash_drop_threshold_cents",
-  adminEmail: "admin_alert_email",
-  lowStock: "low_stock_threshold",
-  sessionMaxHours: "session_max_hours",
-} as const;
-
-const DESCRIPTIONS: Record<string, string> = {
-  [BIZ_KEYS.freeThreshold]: "Envío gratis desde (centavos)",
-  [BIZ_KEYS.standard]: "Envío estándar (centavos)",
-  [BIZ_KEYS.express]: "Envío express (centavos)",
-  [BIZ_KEYS.cashDrop]: "Límite de efectivo en caja (centavos)",
-  [BIZ_KEYS.adminEmail]: "Correos de administración para alertas (separados por coma)",
-  [BIZ_KEYS.lowStock]: "Umbral de inventario bajo (piezas)",
-  [BIZ_KEYS.sessionMaxHours]: "Aviso de turno demasiado largo (horas)",
-};
-
-export type BusinessSettings = {
-  freeThresholdCents: number; standardCents: number; expressCents: number; cashDropCents: number;
-  // Dos destinatarios para las alertas; se guardan en una sola clave, separados
-  // por coma (ver parseAlertEmails en lib/admin-alerts).
-  adminEmail: string; adminEmail2: string;
-  lowStockThreshold: number;
-  // A partir de cuántas horas abierto se le avisa al POS y al panel que hay que
-  // hacer el corte. Un turno se quedó abierto 31 horas por no tener este aviso.
-  sessionMaxHours: number;
-};
+// La lógica vive en @turkana/core/admin-ajustes (la comparte la caja de
+// escritorio). Sólo el correo de prueba es de aquí: usa la llave de Resend.
+export type BusinessSettings = aj.BusinessSettings;
 
 export async function getBusinessSettings(): Promise<BusinessSettings> {
   await requireStaff();
-  const db = createAdminClient();
-  const { data } = await db.from("app_settings").select("key, value").in("key", Object.values(BIZ_KEYS));
-  const map = new Map(((data as unknown as { key: string; value: string }[]) ?? []).map((r) => [r.key, r.value]));
-  const num = (k: string, d: number) => parseInt(map.get(k) ?? "", 10) || d;
-  const emails = parseAlertEmails(map.get(BIZ_KEYS.adminEmail));
-  return {
-    freeThresholdCents: num(BIZ_KEYS.freeThreshold, 199900),
-    standardCents: num(BIZ_KEYS.standard, 11000),
-    expressCents: num(BIZ_KEYS.express, 15900),
-    cashDropCents: num(BIZ_KEYS.cashDrop, 1000000),
-    adminEmail: emails[0] ?? "",
-    adminEmail2: emails[1] ?? "",
-    lowStockThreshold: num(BIZ_KEYS.lowStock, 5),
-    sessionMaxHours: num(BIZ_KEYS.sessionMaxHours, 12),
-  };
+  return aj.loadBusinessSettings(createAdminClient());
 }
 
 export async function updateBusinessSettings(input: BusinessSettings): Promise<{ ok: boolean; error?: string }> {
   const staff = await requireStaff();
-  if (!["super_admin", "admin"].includes(staff.role ?? "")) return { ok: false, error: "Solo administradores pueden cambiar estos parámetros" };
-  const db = createAdminClient();
-
-  const money: [string, number][] = [
-    [BIZ_KEYS.freeThreshold, input.freeThresholdCents],
-    [BIZ_KEYS.standard, input.standardCents],
-    [BIZ_KEYS.express, input.expressCents],
-    [BIZ_KEYS.cashDrop, input.cashDropCents],
-  ];
-  const alertEmails = [input.adminEmail, input.adminEmail2].map((e) => (e ?? "").trim()).filter(Boolean);
-  for (const e of alertEmails) {
-    if (!/^\S+@\S+\.\S+$/.test(e)) return { ok: false, error: `Correo de administración inválido: ${e}` };
+  const r = await aj.updateBusinessSettings({ db: createAdminClient(), staffId: staff.id, role: staff.role }, input);
+  if (r.ok) {
+    revalidatePath("/admin/ajustes");
+    revalidatePath("/admin");
+    revalidatePath("/pos");
+    revalidatePath("/checkout");
   }
-  if (alertEmails.length === 2 && alertEmails[0].toLowerCase() === alertEmails[1].toLowerCase()) {
-    return { ok: false, error: "Los dos correos de administración son el mismo" };
-  }
-
-  const rows: { key: string; value: string; description: string }[] = [
-    ...money.map(([k, v]) => {
-      if (v < 0 || Number.isNaN(v)) throw new Error("bad");
-      return { key: k, value: String(Math.round(v)), description: DESCRIPTIONS[k] };
-    }),
-    { key: BIZ_KEYS.lowStock, value: String(Math.max(1, Math.round(input.lowStockThreshold || 5))), description: DESCRIPTIONS[BIZ_KEYS.lowStock] },
-    { key: BIZ_KEYS.sessionMaxHours, value: String(Math.max(1, Math.round(input.sessionMaxHours || 12))), description: DESCRIPTIONS[BIZ_KEYS.sessionMaxHours] },
-    { key: BIZ_KEYS.adminEmail, value: alertEmails.join(", "), description: DESCRIPTIONS[BIZ_KEYS.adminEmail] },
-  ];
-  const { error } = await db.from("app_settings").upsert(rows, { onConflict: "key" });
-  if (error) return { ok: false, error: error.message };
-
-  revalidatePath("/admin/ajustes");
-  revalidatePath("/admin");
-  revalidatePath("/pos");
-  revalidatePath("/checkout");
-  return { ok: true };
+  return r;
 }

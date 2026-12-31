@@ -23,7 +23,7 @@ catálogo, la otra de configuración), pero **no abras la tienda sin la parte 4*
 | Stripe — llaves en la app | **Todavía las de prueba** (`pk_test` / `sk_test`) |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` |
 | Correos (Resend) | Configurados para `contacto@turkanajewerly.com` |
-| POS y admin | Funcionando |
+| POS y admin | Funcionando. Desde dic. 2026 la PC del mostrador pasa a la app de escritorio y el iPad a `/caja`, sin servidor (ver `instalacion-en-tienda.md`) |
 
 > ⚠️ **Lo publicado en Vercel todavía trae el código anterior.** Ahí se ve hoy el
 > recado para el admin en la portada y los 60 filtros de categorías vacías. Los

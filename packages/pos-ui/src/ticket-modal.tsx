@@ -19,7 +19,9 @@ export function TicketModal({
     orderNumber: ticket.orderNumber,
     items: ticket.items.map((it) => ({ name: it.name, quantity: it.quantity, total_cents: it.total_cents })),
     subtotal: ticket.subtotal, tax: ticket.tax, total: ticket.total, discountCents: ticket.discountCents, payments: ticket.payments,
+    cash: ticket.cash,
   };
+  const efectivo = ticket.cash && ticket.payments.some((p) => p.method === "cash") ? ticket.cash : null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
       <div className="w-full max-w-xs rounded-2xl bg-white p-6">
@@ -50,6 +52,12 @@ export function TicketModal({
           {ticket.payments.map((p, i) => (
             <div key={i} className="flex justify-between pt-1 text-muted"><span>Pago {methodLabel(p.method)}</span><span>{formatMXN(p.amount_cents)}</span></div>
           ))}
+          {efectivo && (
+            <>
+              <div className="flex justify-between pt-2 text-muted"><span>Efectivo recibido</span><span>{formatMXN(efectivo.received)}</span></div>
+              <div className="flex justify-between text-base font-medium text-green-700"><span>Cambio</span><span>{formatMXN(efectivo.change)}</span></div>
+            </>
+          )}
         </div>
 
         <button

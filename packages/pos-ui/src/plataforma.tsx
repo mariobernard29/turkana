@@ -11,6 +11,7 @@
 // dentro del POS, y además hay llamadas fuera de render.
 import type { ComponentType, ReactNode } from "react";
 import type { PosApi } from "./api";
+import type { CachedProduct, OutboxOp } from "./offline/tipos";
 
 export type PosRouter = { refresh(): void; push(href: string): void };
 
@@ -24,7 +25,27 @@ export type PosPlataforma = {
   Image: ComponentType<{ src: string; alt: string; fill?: boolean; sizes?: string; className?: string }>;
   /** URL pública de una foto de producto (bucket product-images). */
   imageUrl: (path: string) => string;
+  /**
+   * Dónde guardar el catálogo y las ventas sin conexión. Sin esto se usa
+   * IndexedDB del navegador (la web y el iPad); Electron lo manda a su SQLite.
+   */
+  almacen?: AlmacenSinConexion;
+  /** La app le habla a la impresora por la red de la tienda: imprime sin internet. */
+  impresionLocal?: boolean;
 };
+
+// La misma forma que las funciones de offline/db.ts, que son las que la usan.
+export type AlmacenSinConexion = {
+  cacheProducts(ps: CachedProduct[]): Promise<void>;
+  getCachedProducts(): Promise<CachedProduct[]>;
+  enqueueSale(op: OutboxOp): Promise<void>;
+  getPendingOps(): Promise<OutboxOp[]>;
+  markOp(clientOpId: string, status: OutboxOp["status"], error?: string): Promise<void>;
+  statusCounts(): Promise<{ pending: number; conflict: number }>;
+};
+
+/** El almacén de la app, o null si no puso uno (entonces va IndexedDB). */
+export const almacenDeLaApp = (): AlmacenSinConexion | null => actual?.almacen ?? null;
 
 let actual: PosPlataforma | null = null;
 

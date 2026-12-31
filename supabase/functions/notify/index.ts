@@ -14,6 +14,11 @@
 // función. Así el correo se ve igual venga de Vercel, de Electron o del iPad, y
 // cambiarlo es cambiar un archivo.
 //
+// Los seguimientos de perforación (`piercing_followup`) y el cupón de Rewards
+// (`rewards_coupon`) también se arman aquí, con el MISMO código que usa la web
+// (copiado de packages/core: piercing-email, coupon-email). Así el correo que
+// manda la app de escritorio es idéntico al del panel web.
+//
 // `admin_alert` va al revés: quien llama manda el asunto, el título y el cuerpo
 // ya armados. Es a propósito. El correo del corte de caja se construye a partir
 // de `computeCashTotals()` y de los renglones del turno, que son lógica pura que
@@ -35,6 +40,9 @@
 import { adminClient } from "../_shared/db.ts";
 import { esServiceRole, quienLlama } from "../_shared/staff.ts";
 import { handleOptions, json } from "../_shared/cors.ts";
+import { piercingEmail } from "../_shared/piercing-email.ts";
+import { couponEmail } from "../_shared/coupon-email.ts";
+import { sanitizeSpots } from "../_shared/piercings.ts";
 
 // ── Paqueterías ──────────────────────────────────────────────────────────────
 // Las mismas de lib/email.ts. Viven aquí porque el enlace de rastreo es parte
@@ -134,6 +142,35 @@ function render(template: string, d: Datos): { subject: string; html: string } |
          <p style="margin-top:16px">Con cariño,<br/>El equipo de Turkana Jewelry.</p>`,
         "clienta") };
 
+    case "piercing_followup": {
+      const kind = String(d.kind ?? "");
+      if (kind !== "care" && kind !== "week" && kind !== "month") return null;
+      const fecha = String(d.performed_at ?? "");
+      if (!/^\d{4}-\d{2}-\d{2}/.test(fecha)) return null;
+      return piercingEmail(kind, {
+        customerName: esc(d.customer_name),
+        performedAt: fecha,
+        spots: sanitizeSpots(Array.isArray(d.spots) ? d.spots.map(String) : []),
+      });
+    }
+
+    case "rewards_coupon": {
+      const tipo = d.type === "product" ? "product" : "order";
+      const clase = d.discount_kind === "amount" ? "amount" : "percent";
+      const valor = Number(d.discount_value);
+      if (!d.code || !Number.isFinite(valor)) return null;
+      const foto = String(d.product_image ?? "");
+      return couponEmail(esc(d.name), {
+        code: esc(d.code),
+        type: tipo,
+        discountKind: clase,
+        discountValue: valor,
+        productName: d.product_name ? esc(d.product_name) : null,
+        // Sólo fotos del propio Storage: el enlace va dentro de un <img>.
+        productImage: /^https:\/\/[\w.-]+\.supabase\.co\/storage\//.test(foto) ? esc(foto) : null,
+      });
+    }
+
     case "admin_alert": {
       // Quien llama manda el cuerpo ya armado. Va sin escapar porque ES HTML a
       // propósito —tablas de corte, listas de piezas— y porque sólo el personal
@@ -149,17 +186,29 @@ function render(template: string, d: Datos): { subject: string; html: string } |
   }
 }
 
-/** Los correos de administración se guardan en una clave, separados por coma. */
-async function correosDeAdmin(): Promise<string[]> {
+/** Correos guardados en una clave de ajustes, separados por coma. */
+async function correosDeAjuste(...claves: string[]): Promise<string[]> {
   try {
     const db = adminClient();
-    const { data } = await db.from("app_settings").select("value").eq("key", "admin_alert_email").maybeSingle();
-    return String((data as { value: string } | null)?.value ?? "")
-      .split(",").map((e) => e.trim()).filter(Boolean);
+    const { data } = await db.from("app_settings").select("value").in("key", claves);
+    return ((data as { value: string | null }[] | null) ?? [])
+      .flatMap((r) => String(r.value ?? "").split(","))
+      .map((e) => e.trim()).filter(Boolean);
   } catch {
     return [];
   }
 }
+
+const correosDeAdmin = () => correosDeAjuste("admin_alert_email");
+
+// `admin_alert` lleva el HTML que manda quien llama, sin escapar. Si además
+// pudiera elegir CUALQUIER destinatario, una sesión de personal robada serviría
+// para mandar correos con el dominio de la tienda a quien sea. Por eso, cuando
+// llama el personal, sólo puede ir a los correos que la tienda ya guardó en
+// Ajustes: los de administración y el del reporte de asistencia. Un servidor
+// nuestro (con la llave de servicio) no tiene este límite.
+const correosPermitidos = async () =>
+  new Set((await correosDeAjuste("admin_alert_email", "attendance_report_email")).map((e) => e.toLowerCase()));
 
 Deno.serve(async (req) => {
   const pre = handleOptions(req);
@@ -174,7 +223,7 @@ Deno.serve(async (req) => {
     if (!template) return json({ ok: false, error: "Falta `template`" }, 400);
 
     const armado = render(String(template), (data ?? {}) as Datos);
-    if (!armado) return json({ ok: false, error: `Plantilla desconocida: ${template}` }, 400);
+    if (!armado) return json({ ok: false, error: `Plantilla desconocida o datos incompletos: ${template}` }, 400);
 
     // Sin destinatario, una alerta de administración va al correo configurado en
     // los ajustes: es el que la tienda ya mantiene, y quien llama no tiene por
@@ -183,6 +232,17 @@ Deno.serve(async (req) => {
       .map((e: unknown) => String(e).trim()).filter(Boolean);
     if (!destinos.length && template === "admin_alert") destinos = await correosDeAdmin();
     if (!destinos.length) return json({ ok: false, error: "Sin destinatario" }, 400);
+
+    if (template === "admin_alert" && !servidor) {
+      const permitidos = await correosPermitidos();
+      const fuera = destinos.filter((e: string) => !permitidos.has(e.toLowerCase()));
+      if (fuera.length) {
+        return json({
+          ok: false,
+          error: `${fuera.join(", ")} no está en los correos de administración. Guárdalo primero en Ajustes → Negocio.`,
+        }, 403);
+      }
+    }
 
     const key = Deno.env.get("RESEND_API_KEY");
     if (!key || !key.startsWith("re_")) {

@@ -11,6 +11,7 @@ import { CustomerSearch } from "./customer-search";
 import { formatMXN, cn } from "@turkana/core/utils";
 import { productImageUrl } from "./plataforma";
 import { POS_CARD_BUTTONS, POS_METHODS, type PaymentMethod } from "@turkana/core/payments";
+import type { CashTendered } from "@turkana/core/receipt-layout";
 import { PosClose } from "./pos-close";
 import { TicketModal } from "./ticket-modal";
 import { AccountsPanel } from "./accounts-panel";
@@ -20,18 +21,12 @@ import { CajaPanel } from "./caja-panel";
 import { CashEntryModal } from "./cash-entry-modal";
 import { PaymentCalculator } from "./payment-calculator";
 import { useOnline } from "./use-online";
+import { ACCIONES_CON_RED, useAccionCaja } from "./acciones-caja";
 import { cacheProducts, getCachedProducts, enqueueSale, type CachedProduct } from "./offline/db";
 import { getDeviceId } from "./offline/device";
 
-export type PosSize = { variantId: string; talla: string; priceCents: number; stock: number; lowThreshold: number };
-export type PosProduct = {
-  productId: string;
-  name: string;
-  sku: string;
-  image: string | null;
-  categoryId: string | null;
-  sizes: PosSize[];
-};
+import type { PosProduct, PosSize } from "@turkana/core/pos-pantalla";
+export type { PosProduct, PosSize };
 // Tipo plano para selectores de apartados/devoluciones.
 export type PosVariant = { variantId: string; sku: string; name: string; priceCents: number };
 
@@ -126,6 +121,26 @@ export function PosSale({
   const productMinPrice = (p: PosProduct) => Math.min(...p.sizes.map((s) => s.priceCents));
   const productMultiPrice = (p: PosProduct) => new Set(p.sizes.map((s) => s.priceCents)).size > 1;
 
+  // Lo que piden la barra de arriba y las teclas F de la app de escritorio.
+  // Mismas reglas que el menú: sin internet sólo se puede vender.
+  useAccionCaja((accion) => {
+    setShowMenu(false);
+    if (ACCIONES_CON_RED.has(accion) && !navigator.onLine) {
+      setError("Sin internet: eso vuelve al regresar la conexión. Mientras, sólo ventas.");
+      return;
+    }
+    ({
+      gasto: () => setShowCashEntry(true),
+      caja: () => setShowCaja(true),
+      corte: () => setShowClose(true),
+      cuentas: () => setShowAccounts(true),
+      cambios: () => setShowReturns(true),
+      descuento: () => setShowDiscount(true),
+      servicio: () => setShowService(true),
+      calculadora: () => setShowCalc(true),
+    })[accion]();
+  });
+
   // Lista plana de variantes para apartados/devoluciones.
   const flatVariants: PosVariant[] = useMemo(
     () => localProducts.flatMap((p) => p.sizes.map((s) => ({
@@ -191,7 +206,7 @@ export function PosSale({
     clearSale();
   };
 
-  const charge = async (payments: Split[], extra?: { credit?: CreditInput }) => {
+  const charge = async (payments: Split[], extra?: { credit?: CreditInput }, cash?: CashTendered) => {
     setShowCalc(false);
     setError(null);
     setBusy(true);
@@ -205,12 +220,13 @@ export function PosSale({
         ...serviceLines.map((sv) => ({ name: sv.concept, sku: "SERVICIO", quantity: 1, total_cents: sv.amountCents })),
       ],
       subtotal: base, tax, total, discountCents, payments: payments.map((p) => ({ method: p.method, amount_cents: p.amountCents })),
+      cash,
     };
 
     const saveOffline = async () => {
       await enqueueSale({
         clientOpId: crypto.randomUUID(), sessionId: session.id, items, services,
-        payments, customerId: attached?.id, discount: discountPayload, createdAtIso: new Date().toISOString(),
+        payments, customerId: attached?.id, discount: discountPayload, createdAtIso: new Date().toISOString(), cash,
       });
       setLocalSold((prev) => {
         const next = { ...prev };
@@ -230,9 +246,9 @@ export function PosSale({
     if (!online) { await saveOffline(); return; }
 
     try {
-      const res = await chargeSale({ sessionId: session.id, deviceId: getDeviceId(), items, services, payments, customerId: attached?.id, discount: discountPayload, credit: extra?.credit });
+      const res = await chargeSale({ sessionId: session.id, deviceId: getDeviceId(), items, services, payments, customerId: attached?.id, discount: discountPayload, credit: extra?.credit, cash });
       if (!res.ok) { setError(res.error ?? "Error al cobrar"); setBusy(false); return; }
-      finishTicket(res.ticket ?? localTicket);
+      finishTicket(res.ticket ? { ...res.ticket, cash } : localTicket);
       setBusy(false);
       router.refresh();
       refreshCaja();
@@ -297,24 +313,38 @@ export function PosSale({
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
                 <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-ink/10 bg-white shadow-lg">
+                  {/* Sin internet sólo se puede vender (a la cola). Lo demás necesita
+                      saldos y existencias de la base: se ve apagado y dice por qué, en
+                      vez de fallar a medias después de que la cajera lo llenó. */}
+                  {!online && (
+                    <p className="border-b border-ink/10 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+                      Sin internet: sólo ventas. Lo demás vuelve al regresar la conexión.
+                    </p>
+                  )}
                   {[
                     { label: discount ? "Descuento (aplicado)" : "Descuento", fn: () => setShowDiscount(true) },
                     { label: "Servicio", fn: () => setShowService(true) },
-                    { label: "Gasto o ingreso de caja", fn: () => setShowCashEntry(true) },
-                    { label: "Apartados y crédito", fn: () => setShowAccounts(true) },
-                    { label: "Cambios", fn: () => setShowReturns(true) },
-                    { label: overCashLimit ? "Caja · resguardo ⚠" : "Caja · resguardo / precorte", fn: () => setShowCaja(true) },
-                    { label: "Corte de caja", fn: () => setShowClose(true) },
-                    { label: "Asistencia del personal", fn: () => router.push("/pos/asistencia") },
-                  ].map((it) => (
-                    <button
-                      key={it.label}
-                      onClick={() => { setShowMenu(false); it.fn(); }}
-                      className="block w-full px-4 py-3 text-left text-sm text-ink transition-colors hover:bg-cream"
-                    >
-                      {it.label}
-                    </button>
-                  ))}
+                    { label: "Gasto o ingreso de caja", fn: () => setShowCashEntry(true), red: true },
+                    { label: "Apartados y crédito", fn: () => setShowAccounts(true), red: true },
+                    { label: "Cambios", fn: () => setShowReturns(true), red: true },
+                    { label: overCashLimit ? "Caja · resguardo ⚠" : "Caja · resguardo / precorte", fn: () => setShowCaja(true), red: true },
+                    { label: "Corte de caja", fn: () => setShowClose(true), red: true },
+                    { label: "Asistencia del personal", fn: () => router.push("/pos/asistencia"), red: true },
+                  ].map((it) => {
+                    const apagado = it.red && !online;
+                    return (
+                      <button
+                        key={it.label}
+                        disabled={apagado}
+                        title={apagado ? "Necesita internet" : undefined}
+                        onClick={() => { setShowMenu(false); it.fn(); }}
+                        className="block w-full px-4 py-3 text-left text-sm text-ink transition-colors hover:bg-cream disabled:cursor-not-allowed disabled:text-ink/35 disabled:hover:bg-transparent"
+                      >
+                        {it.label}
+                        {apagado && <span className="ml-1 text-[10px] uppercase tracking-wider">· necesita internet</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -549,7 +579,7 @@ export function PosSale({
           canLayaway={online && lines.length > 0}
           canCredit={online && Boolean(attached)}
           onClose={() => setShowCalc(false)}
-          onConfirm={(payments) => charge(payments)}
+          onConfirm={(payments, cash) => charge(payments, undefined, cash)}
           onLayaway={() => { setShowCalc(false); setShowLayaway(true); }}
           onCredit={() => { setShowCalc(false); setShowCredit(true); }}
         />

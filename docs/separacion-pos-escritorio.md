@@ -317,6 +317,9 @@ idempotente por `client_op_id`.
 canje de Rewards, devoluciones, cambios y el corte de caja. Todos necesitan saldo
 autoritativo del servidor. La interfaz debe deshabilitar esos botones con un mensaje claro
 cuando no hay red; hoy el comportamiento es ambiguo.
+> **Hecho (10 dic 2026):** apartados, fiado y Rewards ya estaban apagados sin red; ahora el
+> menú de la venta también apaga gastos/ingresos, cambios, resguardo/precorte, corte y
+> asistencia, con "necesita internet" a la vista. Lo comparten la web, `/caja` y la app.
 
 ---
 
@@ -414,7 +417,56 @@ Se instala en la PC **junto** al acceso directo del POS web.
 abierto como respaldo, tickets sin diálogo, y una prueba de 15 minutos sin internet con 3
 ventas que reaparecen **exactamente una vez** al reconectar.
 
+> **Avance (9 dic 2026):** arrancó `apps/pos-desktop` (Electron 45 + Vite 8). Ya hay:
+> entrar por `staff-auth`; sesión cifrada con `safeStorage` en `userData/session.enc`; la
+> caja del equipo en `userData/config.json`; elegir caja, abrir turno y cobrar con los
+> componentes de `pos-ui` y la carga de `core/pos-pantalla` (la misma que usa ahora la
+> web); impresión directa por TCP con una conexión a la vez, cola de respaldo y ticket
+> HTML sin diálogo; checador por la Edge Function. La app abre y pinta la entrada;
+> falta probar el resto con una cuenta real. Después: la cola sin conexión y una copia
+> de la última carga en SQLite del proceso principal (`node:sqlite`), y arranque sin
+> internet con esa copia, aunque el token haya vencido. Luego: la app vacía
+> `print_jobs` y late en `printers` (puede convivir con el agente), instalador NSIS con
+> electron-builder y actualizaciones desde releases de GitHub (se instalan al cerrar).
+> Pendiente: probar todo con una cuenta real, publicar el primer release (necesita un
+> token de GitHub del usuario), firma de código y fuentes.
+> Detalle en `apps/pos-desktop/README.md`.
+
 ### F6 · Admin dentro de Electron · 5–8 días (la fase más grande)
+
+> **Avance (9 dic 2026):** en `apps/pos-desktop/renderer/admin/` ya hay barra lateral con
+> las mismas rutas, dashboard y ventas (lista, detalle, reimprimir), con loaders
+> compartidos en `core/admin-dashboard` y `core/admin-ventas` que también usa la web.
+> Probado con un usuario de prueba (rol gerente) contra producción: lee con su sesión y
+> la RLS deja ver lo mismo. Lo demás abre la web en el navegador. Después: productos e
+> inventario, reusando **tal cual** los componentes de `apps/web/components/admin` (alias
+> de Vite: las server actions se cambian por `renderer/acciones/` sobre
+> `core/admin-catalogo` y `core/admin-inventario`). Los movimientos de inventario ahora
+> comparan y cambian la existencia (no pisan una venta hecha en medio). Luego clientes,
+> apartados y créditos; cancelar un apartado con la sesión del personal pide la
+> migración `0044_cancelar_apartado.sql` (todo en una transacción; probada con
+> `supabase/pruebas/cancelar_apartado.sql`, aplicada en producción el 2026-12-09). Luego
+> perforaciones y rewards; los correos (seguimientos, cupones) siguieron en la web hasta
+> el 10 dic 2026, cuando pasaron a la Edge Function `notify` (ver el avance de F7), y el aviso al dashboard de un seguimiento por
+> WhatsApp no se crea con la sesión del personal (notifications sólo deja leer; va en
+> `0036`). Después reportes (indicadores, piezas, cortes, movimientos y sus PDF, que
+> ahora se arman en `core` sin APIs de Node). Luego ajustes (cajas, impresoras, negocio,
+> contenido); escribir `app_settings` y crear avisos con la sesión pide la migración
+> `0045_ajustes_y_avisos_con_sesion.sql` (probada con `supabase/pruebas/ajustes_y_avisos.sql`,
+> aplicada en producción el 2026-12-10). Luego usuarios y permisos, por la
+> Edge Function nueva `staff-admin` (la lógica vive en `core/admin-usuarios.ts`; la función lleva
+> una copia que genera `scripts/copiar-a-funciones.mjs`). Luego asistencia y nómina, por la Edge
+> Function nueva `attendance-admin` (aparte del checador `attendance`; lógica en
+> `core/attendance-data.ts` y `core/admin-asistencia.ts`). Luego cancelar una venta y corregir
+> sus formas de pago: la migración `0046_cancelar_venta.sql` (`pos_sale_cancel` y
+> `pos_sale_update_payments`, una transacción cada una; probada con
+> `supabase/pruebas/cancelar_venta.sql`, aplicada en producción el 2026-12-10). La web y la app
+> llaman las mismas funciones desde `core/admin-ventas.ts`. Luego el Excel del catálogo: la
+> lógica pasó a `core/admin-excel.ts` (y el formato a `core/products-excel.ts`); ExcelJS corre
+> en la app con su versión de navegador y la sesión de quien entró (la RLS pide
+> `inventario.ajustar`). Desde la app no se anota la importación en `audit_logs` (la RLS no deja
+> escribir la bitácora al personal); desde la web sí.
+
 - **F6a** pantallas de lectura (ventas, reportes, inventario, clientes, asistencia).
 - **F6b** escrituras de catálogo e inventario (`productos/actions.ts`, las 619 líneas de
   `excel-actions.ts`). Los permisos ya están comprobados: `admin` y `super_admin` tienen
@@ -431,6 +483,44 @@ ventas que reaparecen **exactamente una vez** al reconectar.
 borrar la ruta y `vercel.json`; borrar `app/admin/**` sólo con el visto bueno de F6.
 **Listo cuando:** el reporte de 7 días de Vercel muestra la caída contra la línea base de
 F0, y la tienda sigue vendiendo.
+
+> **Avance (10 dic 2026):** listo `attendance-cron` (desplegada) y la migración
+> `0047_cron_asistencia.sql` (**aplicada el 10 dic 2026**; una llamada de prueba desde la base respondió bien): habilita
+> `pg_cron` y `pg_net`, crea en Vault un secreto que nunca sale de la base y programa la
+> llamada a las 14:30 UTC, media hora después de Vercel. El correo y el PDF los arma
+> `core/attendance-email.ts`, el mismo que usa la web. Como se guarda la semana enviada, las
+> dos pueden correr juntas una semana: la segunda dice "ya se envió esta semana" en los logs
+> de la función. Primer envío compartido: miércoles 16 dic 2026. Después se borra el cron de
+> `vercel.json` y la ruta.
+>
+> **Avance (10 dic 2026, 2):** la caja del iPad sin servidor existe como ruta **nueva**,
+> `/caja`, y `/pos` no se tocó: el personal puede probarla sin perder la de siempre.
+> `/caja` sale del build como página estática (Vercel sólo entrega archivos). La arma
+> `components/caja/caja-app.tsx`, la pareja web de `apps/pos-desktop/renderer/app.tsx`:
+> misma carga (`core/pos-pantalla`) con la sesión de la cajera, todo por `pos-client`
+> (sin depender de `NEXT_PUBLIC_POS_RPC`), la caja del equipo en `localStorage`, refresco por
+> Realtime que vuelve a pedir los datos a la base (no `router.refresh()`), fotos con `<img>`
+> (sin el optimizador de imágenes de Vercel) y la última carga guardada para abrir sin
+> internet. Los tickets van a `print_jobs` como hoy. El Service Worker (`turkana-pos-v5`)
+> guarda también `/caja`. Así quedan los puntos 1–4 de arriba (el 6 ya estaba); y el 5: impresora
+> cada 180 s y reintento de la cola cada 60 s. De paso, el login conserva `redirect` tras un
+> error y sólo acepta rutas del propio sitio.
+> **Probado:** build (○ estática), sin sesión manda a `/login?redirect=/caja`, y un número de
+> empleado equivocado vuelve con el destino. **No probado:** la caja con sesión en el
+> navegador (es el mismo camino que la app de escritorio, ya probado con el usuario de
+> prueba). **Falta:** que el iPad la use un turno; después, apuntar su acceso directo a
+> `/caja`, y quitar `force-dynamic` y las server actions de `/pos` cuando ya nadie la abra.
+
+> **Avance (10 dic 2026, 3):** la app de escritorio ya no abre el navegador para ningún
+> correo. `notify` (v3) suma dos plantillas de clienta, `piercing_followup` y
+> `rewards_coupon`, armadas con el mismo código que la web (`core/piercing-email.ts`,
+> `core/coupon-email.ts`, copiados a `_shared`); escapa lo que viene de quien llama y sólo
+> acepta fotos del Storage del proyecto. El estado de los pedidos en línea, la guía y los
+> correos de pedido viven en `core/admin-ventas.ts` con quien manda el correo como
+> parámetro: la web sigue mandando por Resend, la app por `notify`. El reporte de
+> asistencia y el correo de prueba van por `admin_alert`. Comprobado sin mandar correos:
+> el HTML de la web quedó idéntico byte por byte, y `notify` corrida en local con Resend
+> simulado da el mismo HTML que la web.
 
 ### F8 · Apagar y limpiar · 1–2 días
 El personal aprueba por escrito. `/pos` queda para el iPad y **no se borra nunca**: es el
@@ -473,6 +563,9 @@ falso y **todas las consultas devuelven 0 filas sin error**: el POS se vería *v
 decodificar el JWT y abortar con un mensaje explícito si falta `user_role`; agregar esa
 comprobación a `/api/health`; y documentar el registro del hook en `BACKEND_SETUP.md`,
 porque hoy no es reproducible desde las migraciones.
+> **Hecho (10 dic 2026):** `core/token-rol.ts` lee el claim; la app de escritorio y `/caja`
+> se niegan a abrir la caja sin él y dicen qué revisar. El registro del hook está en
+> `supabase/README.md`. `/api/health` no lo comprueba: sin sesión no hay token que leer.
 
 **2. Quitar `service_role` rompe lo que hoy se salta la RLS.** Ya está inventariado
 contra la base de producción. Lo que **deniega** —y por tanto se puede nombrar aquí sin
